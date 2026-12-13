@@ -287,6 +287,7 @@
           originType: c.origin_type || 'beverages',
           tag: c.tag || '',
           hidden: Boolean(c.is_hidden),
+          isPosOnly: Boolean(c.is_pos_only),
           items: itemsByCat.get(c.id) || []
         }))
       };
@@ -304,7 +305,7 @@
       target.innerHTML = "";
 
       const activeDataSet = (MASTER_DATABASE.categories || []).filter(cat => {
-        return cat.originType === ACTIVE_CANVAS;
+        return cat.originType === ACTIVE_CANVAS && !cat.hidden && !cat.isPosOnly;
       });
 
       if (activeDataSet.length === 0) {
@@ -353,7 +354,7 @@
       let previousSuperCategory = "";
 
       activeDataSet.forEach(subCatGroup => {
-        if (subCatGroup.hidden) return;
+        if (subCatGroup.hidden || subCatGroup.isPosOnly) return;
 
         const visibleItems = (subCatGroup.items || []).filter(i => !i.hidden);
         if (visibleItems.length === 0) return;

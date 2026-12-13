@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>POS</title>
+  <title>POS - CGS Coffee, Grill &amp; Shots</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -1079,7 +1079,7 @@
 
         <div class="totals-box" id="totalsBox">
           <div class="totals-line">
-            <span>Subtotal</span>
+            <span id="subtotalLabel">Subtotal</span>
             <strong id="subtotalText">₹0.00</strong>
           </div>
           <div class="totals-line" id="scRow" style="display:none;">
@@ -1269,8 +1269,10 @@
 
   <div id="printMount"></div>
   <div id="receiptSnapshotStage" aria-hidden="true"></div>
+
   <script>
     const CAFE_NAME = "CGS - COFFEE, GRILL & SHOTS";
+    const CAFE_ADDRESS = "Scheme No 59, AB Road, Indore, MP";
     const CAFE_CONTACT_PHONE = () => window.SITE_CONFIG?.phone || "";
     const CAFE_MENU_URL = "cgscafe.in";
     const RECEIPTS_BUCKET = "receipts";
@@ -1545,7 +1547,6 @@
     }
 
     function buildOccupiedTableGuidance(table) {
-      const tableLabel = formatTableDisplay(table?.name || "Table");
       const rawBiller =
         table?.activeBillerName ||
         table?.billerName ||
@@ -1557,43 +1558,6 @@
       return billerName
         ? `Ask the active biller to generate/close the bill or release this table before taking a new order.`
         : `This table is active on another terminal. Generate/close the bill or release it before taking a new order.`;
-    }
-
-    function openOccupiedTableDialog(table, customMessage = "") {
-      const tableLabel = formatTableDisplay(table?.name || "Table");
-      const billerName = String(
-        table?.activeBillerName ||
-        table?.billerName ||
-        table?.lockedByName ||
-        table?.lockedBy ||
-        ""
-      ).trim();
-
-      const titleEl = document.getElementById("occupiedDialogTitle");
-      const bannerEl = document.getElementById("occupiedDialogBillerBanner");
-      const msgEl = document.getElementById("occupiedDialogMessage");
-      const dlg = document.getElementById("occupiedTableDialog");
-
-      if (titleEl) titleEl.textContent = `${tableLabel} In Use`;
-      if (bannerEl) {
-        if (billerName) {
-          bannerEl.style.display = "block";
-          bannerEl.textContent = `Active Biller: ${billerName}`;
-        } else {
-          bannerEl.style.display = "none";
-          bannerEl.textContent = "";
-        }
-      }
-      if (msgEl) {
-        msgEl.textContent = customMessage || buildOccupiedTableGuidance(table);
-      }
-
-      if (dlg && !dlg.open) {
-        dlg.showModal();
-      } else if (!dlg) {
-        const prefix = billerName ? `Active Biller: ${billerName}\n` : "";
-        alert(`${prefix}${customMessage || buildOccupiedTableGuidance(table)}`);
-      }
     }
 
     function openOccupiedTableDialog(table, customMessage = "") {
@@ -1631,6 +1595,7 @@
         alert(customMessage || buildOccupiedTableGuidance(table));
       }
     }
+
     async function refreshTableSessionsFromSupabase(preserveActiveSelection = true) {
       const client = getDbClient();
       if (!client?.from) return false;
@@ -1796,8 +1761,13 @@
     function mapBillRowToLocal(r) {
       const extra = (r.consumption_json && typeof r.consumption_json === "object") ? r.consumption_json : {};
       const receiptUrl = r.receipt_url || extra.receiptUrl || "";
-      const lineItems = Array.isArray(extra.consumedItems) ? extra.consumedItems : [];
+      const lineItems = Array.isArray(extra.consumedItems) ? extra.consumedItems.map(normalizeCartItem) : [];
       const parts = splitFullName(r.customer_name || "", r.customer_first_name || "", r.customer_last_name || "");
+      const posOnlySubtotal = lineItems
+        .filter(i => i.isPosOnly)
+        .reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
+      const subtotal = Number(r.subtotal || 0);
+      const taxableSubtotal = Math.max(0, subtotal - posOnlySubtotal);
       return {
         id: r.bill_number,
         contactPhone: CAFE_CONTACT_PHONE,
@@ -1819,8 +1789,12 @@
         mode: r.payment_mode || "UPI",
         upiVpa: r.upi_vpa || "",
         receiptUrl,
-        subtotal: Number(r.subtotal || 0),
+        subtotal,
+        taxableSubtotal,
+        posOnlySubtotal,
         scEnabled: Number(r.service_charge || 0) > 0,
+        scType: extra.scType || state.settings.scType || "percent",
+        scValue: extra.scValue !== undefined ? Number(extra.scValue) : Number(state.settings.scValue || 0),
         serviceCharge: Number(r.service_charge || 0),
         cgstEnabled: Number(r.cgst_amount || 0) > 0,
         cgstRate: Number(r.cgst_rate || 0),
@@ -1938,7 +1912,8 @@
         qty: Math.max(1, Number(item.qty || 1)),
         unsentQty: Number(item.unsentQty ?? 0),
         kotNumbers: Array.isArray(item.kotNumbers) ? item.kotNumbers : [],
-        specialNote: sanitizeSpecialNote(item.specialNote || item.special_note || item.note || "")
+        specialNote: sanitizeSpecialNote(item.specialNote || item.special_note || item.note || ""),
+        isPosOnly: Boolean(item.isPosOnly ?? item.is_pos_only)
       };
     }
 
@@ -1963,8 +1938,6 @@
       draftActiveUpiId: "",
       pendingUploadedQrDataUrl: "",
       replacingQrForUpiId: "",
-      lastQrStatusMsg: "",
-      lastQrErrorMsg: "",
       historyTab: "bills",
       historyFromDate: getLocalDateKey(),
       historyToDate: getLocalDateKey(),
@@ -2038,22 +2011,6 @@
       return `${yyyy}-${mm}-${dd} ${timeStr}`;
     }
 
-    /* ============================================================================
-    BILL NUMBER FORMAT & DECODING GUIDE: MMDDHHMMSSNN
-    ----------------------------------------------------------------------------
-    Example: 041918420509
-      - MM (digits 1-2)  : "04"       -> Month (April)
-      - DD (digits 3-4)  : "19"       -> Day of month (19th)
-      - HH (digits 5-6)  : "18"       -> Hour in 24h format (18 = 6 PM)
-      - MM (digits 7-8)  : "42"       -> Minute (42)
-      - SS (digits 9-10) : "05"       -> Second (05)
-      - NN (last 2+ dig) : "09"       -> Running order count for the day (9th)
-
-    How to decode quickly:
-      Read pairs from left to right: [Month][Day] [Hour][Min][Sec] [Day Order #]
-      (No year or leap-year adjustment needed; if a day has 100+ orders, NN
-        naturally extends to 3+ digits.)
-    ============================================================================ */
     function generateConsistentBillNumber(table) {
       if (table && table.activeBillNumber) {
         return table.activeBillNumber;
@@ -2078,7 +2035,6 @@
       if (table) {
         table.activeBillNumber = billNo;
       }
-      console.log(billNo);
       return billNo;
     }
 
@@ -2272,7 +2228,8 @@
               name: item.name,
               superCategory,
               subCategory,
-              price: resolvedPrice
+              price: resolvedPrice,
+              isPosOnly: Boolean(cat?.is_pos_only)
             });
           }
 
@@ -2306,7 +2263,7 @@
 
       listEl.innerHTML = state.draftUpiAccounts.map(acc => {
         const isActive = acc.id === state.draftActiveUpiId;
-        const qrPayload = `upi://pay?pa=${encodeURIComponent(acc.vpa)}&pn=${encodeURIComponent("CGS - COFFEE, GRILL & SHOTS")}&cu=INR`;
+        const qrPayload = `upi://pay?pa=${encodeURIComponent(acc.vpa)}&pn=${encodeURIComponent(CAFE_NAME)}&cu=INR`;
         return `
           <div class="upi-item-card ${isActive ? "active-upi" : ""}">
             <div class="upi-item-left">
@@ -2626,6 +2583,9 @@
       if (existing) {
         existing.qty += 1;
         existing.unsentQty = (existing.unsentQty || 0) + 1;
+        if (menuItem.isPosOnly !== undefined) {
+          existing.isPosOnly = Boolean(menuItem.isPosOnly);
+        }
       } else {
         table.cart.push({
           id: menuItem.id,
@@ -2634,7 +2594,8 @@
           qty: 1,
           unsentQty: 1,
           kotNumbers: [],
-          specialNote: ""
+          specialNote: "",
+          isPosOnly: Boolean(menuItem.isPosOnly)
         });
       }
       saveTablesState(true);
@@ -2678,35 +2639,63 @@
       saveTablesState();
     }
 
-    function computeBillBreakdown(subtotal) {
-      const sub = Number(subtotal || 0);
-      const s = state.settings;
+    function formatServiceChargeLabel(scType, scValue) {
+      const num = Number(scValue || 0);
+      if (scType === "fixed") {
+        const formattedFixed = Number.isInteger(num) ? String(num) : num.toFixed(2);
+        return `Service Charges (₹${formattedFixed})`;
+      }
+      const formattedPct = Number.isInteger(num) ? String(num) : String(num);
+      return `Service Charges (${formattedPct}%)`;
+    }
 
-      let serviceCharge = 0;
-      if (sub > 0 && s.scEnabled) {
-        const val = Math.max(0, Number(s.scValue || 0));
-        serviceCharge = s.scType === "fixed" ? val : (sub * val) / 100;
+    function computeBillBreakdown(cartOrSubtotal) {
+      const s = state.settings;
+      let taxableSubtotal = 0;
+      let posOnlySubtotal = 0;
+
+      if (Array.isArray(cartOrSubtotal)) {
+        for (const item of cartOrSubtotal) {
+          const lineAmt = Number(item.price || 0) * Number(item.qty || 1);
+          if (item.isPosOnly || item.is_pos_only) {
+            posOnlySubtotal += lineAmt;
+          } else {
+            taxableSubtotal += lineAmt;
+          }
+        }
+      } else {
+        taxableSubtotal = Number(cartOrSubtotal || 0);
       }
 
-      const taxableAmount = sub + serviceCharge;
+      const subtotal = taxableSubtotal + posOnlySubtotal;
+
+      let serviceCharge = 0;
+      if (taxableSubtotal > 0 && s.scEnabled) {
+        const val = Math.max(0, Number(s.scValue || 0));
+        serviceCharge = s.scType === "fixed" ? val : (taxableSubtotal * val) / 100;
+      }
+
+      const taxableAmount = taxableSubtotal + serviceCharge;
       const cgstRate = s.cgstEnabled ? Math.max(0, Number(s.cgstRate || 0)) : 0;
       const sgstRate = s.sgstEnabled ? Math.max(0, Number(s.sgstRate || 0)) : 0;
 
       const cgstAmount = taxableAmount * (cgstRate / 100);
       const sgstAmount = taxableAmount * (sgstRate / 100);
       const gstAmount = cgstAmount + sgstAmount;
-      const grandTotal = taxableAmount + gstAmount;
+      const grandTotal = taxableAmount + gstAmount + posOnlySubtotal;
 
       return {
-        subtotal: sub,
-        scEnabled: Boolean(s.scEnabled && sub > 0),
-        scType: s.scType,
+        subtotal,
+        taxableSubtotal,
+        posOnlySubtotal,
+        scEnabled: Boolean(s.scEnabled && taxableSubtotal > 0),
+        scType: s.scType || "percent",
         scValue: Number(s.scValue || 0),
         serviceCharge,
-        cgstEnabled: Boolean(s.cgstEnabled && sub > 0),
+        cgstEnabled: Boolean(s.cgstEnabled && taxableSubtotal > 0),
         cgstRate,
         cgstAmount,
-        sgstEnabled: Boolean(s.sgstEnabled && sub > 0),
+        sgstEnabled: Boolean(s.sgstEnabled && taxableSubtotal > 0),
         sgstRate,
         sgstAmount,
         gstAmount,
@@ -2821,22 +2810,11 @@
         });
       }
 
-      const subtotal = table.cart.reduce((sum, i) => sum + i.price * i.qty, 0);
-      syncActiveOrderControlsVisibility(subtotal);
+      const calc = computeBillBreakdown(table.cart);
+      syncActiveOrderControlsVisibility(calc.subtotal);
 
-      const calc = computeBillBreakdown(subtotal);
-
-      document.getElementById("subtotalText").textContent = `₹${calc.subtotal.toFixed(2)}`;
-
-      const scRow = document.getElementById("scRow");
-      if (calc.scEnabled) {
-        scRow.style.display = "flex";
-        document.getElementById("scLabel").textContent =
-          calc.scType === "fixed" ? `Service Charges (₹${calc.scValue})` : `Service Charges (${calc.scValue}%)`;
-        document.getElementById("scText").textContent = `₹${calc.serviceCharge.toFixed(2)}`;
-      } else {
-        scRow.style.display = "none";
-      }
+      document.getElementById("subtotalLabel").textContent = calc.posOnlySubtotal > 0 ? "Taxable Subtotal" : "Subtotal";
+      document.getElementById("subtotalText").textContent = `₹${calc.taxableSubtotal.toFixed(2)}`;
 
       const cgstRow = document.getElementById("cgstRow");
       if (calc.cgstEnabled) {
@@ -2856,6 +2834,15 @@
         sgstRow.style.display = "none";
       }
 
+      const scRow = document.getElementById("scRow");
+      if (calc.scEnabled) {
+        scRow.style.display = "flex";
+        document.getElementById("scLabel").textContent = formatServiceChargeLabel(calc.scType, calc.scValue);
+        document.getElementById("scText").textContent = `₹${calc.serviceCharge.toFixed(2)}`;
+      } else {
+        scRow.style.display = "none";
+      }
+
       document.getElementById("grandTotalText").textContent = `₹${calc.grandTotal.toFixed(2)}`;
 
       document.querySelectorAll(".pay-mode-btn").forEach(b => {
@@ -2868,7 +2855,7 @@
     function getUpiPayUri(vpa, amount) {
       const cleanVpa = (vpa || DEFAULT_UPI_VPA).trim();
       const amt = Number(amount || 0).toFixed(2);
-      return `upi://pay?pa=${encodeURIComponent(cleanVpa)}&pn=${encodeURIComponent("CGS - COFFEE, GRILL & SHOTS")}&am=${encodeURIComponent(amt)}&cu=INR`;
+      return `upi://pay?pa=${encodeURIComponent(cleanVpa)}&pn=${encodeURIComponent(CAFE_NAME)}&am=${encodeURIComponent(amt)}&cu=INR`;
     }
 
     function renderQrIntoElement(container, payloadText, customQrDataUrl = "", size = 96) {
@@ -2908,8 +2895,7 @@
     }
 
     function buildBillObjectForTable(table, grandTotal = null) {
-      const subtotal = table.cart.reduce((sum, i) => sum + i.price * i.qty, 0);
-      const calc = computeBillBreakdown(subtotal);
+      const calc = computeBillBreakdown(table.cart);
       if (grandTotal !== null && grandTotal !== undefined) {
         calc.grandTotal = Number(grandTotal);
       }
@@ -2942,7 +2928,8 @@
           name: i.name,
           price: Number(i.price),
           qty: Number(i.qty),
-          specialNote: sanitizeSpecialNote(i.specialNote || "")
+          specialNote: sanitizeSpecialNote(i.specialNote || ""),
+          isPosOnly: Boolean(i.isPosOnly)
         })),
         services: table.kots || [],
         itemsSummary: table.cart.map(i => `${i.name} x${i.qty}`).join(", "),
@@ -2950,7 +2937,11 @@
         upiVpa: table.paymentMode === "UPI" ? activeUpi.vpa : "",
         receiptUrl: table.lastReceiptUrl || "",
         subtotal: calc.subtotal,
+        taxableSubtotal: calc.taxableSubtotal,
+        posOnlySubtotal: calc.posOnlySubtotal,
         scEnabled: calc.scEnabled,
+        scType: calc.scType,
+        scValue: calc.scValue,
         serviceCharge: calc.serviceCharge,
         cgstEnabled: calc.cgstEnabled,
         cgstRate: calc.cgstRate,
@@ -3121,83 +3112,129 @@
         ? bill.lineItems
         : table.cart;
 
-      // 28-char width fits mobile WhatsApp without mid-row wrapping:
-      // ITEM (12) + " " + RATE (6) + " " + QTY (2) + " " + AMT (6) = 28 chars
+      const posOnlyItems = items.filter(i => Boolean(i.isPosOnly || i.is_pos_only));
+      const posOnlyAmt = Number(
+        calc.posOnlySubtotal !== undefined
+          ? calc.posOnlySubtotal
+          : posOnlyItems.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0)
+      );
+      const hasPosOnly = posOnlyItems.length > 0 || posOnlyAmt > 0;
+      const taxableItems = hasPosOnly
+        ? items.filter(i => !(i.isPosOnly || i.is_pos_only))
+        : items;
+
       const LINE_WIDTH = 28;
       const ITEM_COL_WIDTH = 12;
-      const itemLines = [];
 
-      for (const i of items) {
-        const qty = Number(i.qty || 1);
-        const rate = Number(i.price || 0);
-        const amt = qty * rate;
-        const words = String(i.name || "").trim().split(/\s+/).filter(Boolean);
+      const formatItemLines = (list) => {
+        const out = [];
+        for (const i of list) {
+          const qty = Number(i.qty || 1);
+          const rate = Number(i.price || 0);
+          const amt = qty * rate;
+          const words = String(i.name || "").trim().split(/\s+/).filter(Boolean);
 
-        const wrappedLines = [];
-        let currentLine = "";
-        for (const w of words) {
-          if (!currentLine) {
-            if (w.length > ITEM_COL_WIDTH) {
-              wrappedLines.push(w.slice(0, ITEM_COL_WIDTH));
-              currentLine = w.slice(ITEM_COL_WIDTH);
+          const wrappedLines = [];
+          let currentLine = "";
+          for (const w of words) {
+            if (!currentLine) {
+              if (w.length > ITEM_COL_WIDTH) {
+                wrappedLines.push(w.slice(0, ITEM_COL_WIDTH));
+                currentLine = w.slice(ITEM_COL_WIDTH);
+              } else {
+                currentLine = w;
+              }
+            } else if ((currentLine.length + 1 + w.length) <= ITEM_COL_WIDTH) {
+              currentLine += ` ${w}`;
             } else {
+              wrappedLines.push(currentLine);
               currentLine = w;
             }
-          } else if ((currentLine.length + 1 + w.length) <= ITEM_COL_WIDTH) {
-            currentLine += ` ${w}`;
-          } else {
-            wrappedLines.push(currentLine);
-            currentLine = w;
+          }
+          if (currentLine) wrappedLines.push(currentLine);
+          if (wrappedLines.length === 0) wrappedLines.push("Item");
+
+          const firstItemCol = wrappedLines[0].padEnd(ITEM_COL_WIDTH, " ");
+          const rateCol = rate.toFixed(0).padStart(6, " ");
+          const qtyCol = String(qty).padStart(2, " ");
+          const amtCol = amt.toFixed(0).padStart(6, " ");
+          out.push(`${firstItemCol} ${rateCol} ${qtyCol} ${amtCol}`);
+
+          for (let idx = 1; idx < wrappedLines.length; idx++) {
+            out.push(wrappedLines[idx]);
           }
         }
-        if (currentLine) {
-          wrappedLines.push(currentLine);
-        }
-        if (wrappedLines.length === 0) {
-          wrappedLines.push("Item");
-        }
+        return out;
+      };
 
-        const firstItemCol = wrappedLines[0].padEnd(ITEM_COL_WIDTH, " ");
-        const rateCol = rate.toFixed(0).padStart(6, " ");
-        const qtyCol = String(qty).padStart(2, " ");
-        const amtCol = amt.toFixed(0).padStart(6, " ");
-        itemLines.push(`${firstItemCol} ${rateCol} ${qtyCol} ${amtCol}`);
-
-        for (let idx = 1; idx < wrappedLines.length; idx++) {
-          itemLines.push(wrappedLines[idx]);
-        }
-      }
-
-      const formatSummaryRow = (label, amountNum) => {
-        const right = `₹${Number(amountNum || 0).toFixed(2)}`;
+      const formatSummaryRow = (label, amountNum, includeRupee = false) => {
+        const right = includeRupee
+          ? `₹${Number(amountNum || 0).toFixed(2)}`
+          : Number(amountNum || 0).toFixed(2);
         const maxLeft = Math.max(4, LINE_WIDTH - right.length - 1);
         const left = String(label).slice(0, maxLeft);
         const padLen = Math.max(1, LINE_WIDTH - left.length - right.length);
         return `${left}${" ".repeat(padLen)}${right}`;
       };
 
+      const taxableSubAmt = Number(
+        calc.taxableSubtotal !== undefined
+          ? calc.taxableSubtotal
+          : Math.max(0, Number(calc.subtotal || 0) - posOnlyAmt)
+      );
+      const regularSubAmt = Number(
+        calc.subtotal !== undefined && !hasPosOnly
+          ? calc.subtotal
+          : taxableSubAmt
+      );
+
+      const scType = calc.scType || bill?.scType || state.settings.scType || "percent";
+      const scValue = calc.scValue !== undefined
+        ? calc.scValue
+        : (bill?.scValue !== undefined ? bill.scValue : state.settings.scValue);
+      const scLabelText = formatServiceChargeLabel(scType, scValue);
+
       const summaryLines = [
-        formatSummaryRow("Subtotal", calc.subtotal)
+        formatSummaryRow(hasPosOnly ? "Taxable Subtotal" : "Subtotal", hasPosOnly ? taxableSubAmt : regularSubAmt, false)
       ];
-      if (Number(calc.serviceCharge || 0) > 0) {
-        summaryLines.push(formatSummaryRow("Service Chg", calc.serviceCharge));
-      }
+
       if (Number(calc.cgstAmount || 0) > 0) {
-        summaryLines.push(formatSummaryRow(`CGST (${calc.cgstRate}%)`, calc.cgstAmount));
+        summaryLines.push(formatSummaryRow(`CGST (${calc.cgstRate}%)`, calc.cgstAmount, false));
       }
       if (Number(calc.sgstAmount || 0) > 0) {
-        summaryLines.push(formatSummaryRow(`SGST (${calc.sgstRate}%)`, calc.sgstAmount));
+        summaryLines.push(formatSummaryRow(`SGST (${calc.sgstRate}%)`, calc.sgstAmount, false));
       }
-      summaryLines.push(formatSummaryRow("TOTAL PAYABLE", calc.grandTotal));
+      if (Number(calc.serviceCharge || 0) > 0) {
+        summaryLines.push(formatSummaryRow(scLabelText, calc.serviceCharge, false));
+      }
 
       const divider = "-".repeat(LINE_WIDTH);
       const doubleBar = "=".repeat(LINE_WIDTH);
-      const cafeNameText = String(CAFE_NAME || "CGS - COFFEE, GRILL & SHOTS").trim();
-      const menuUrlText = String(CAFE_MENU_URL || "cgscafe.in").trim();
+      const cafeNameText = String(CAFE_NAME).trim();
+      const menuUrlText = String(CAFE_MENU_URL).trim();
+
+      const bodyLines = [
+        `ITEM           RATE QTY    AMT`,
+        divider,
+        ...formatItemLines(taxableItems),
+        divider,
+        ...summaryLines
+      ];
+
+      if (hasPosOnly && posOnlyItems.length > 0) {
+        bodyLines.push(divider, ...formatItemLines(posOnlyItems));
+      }
+
+      bodyLines.push(
+        divider,
+        formatSummaryRow("TOTAL PAYABLE", calc.grandTotal, true),
+        divider,
+        `Thank you for visiting CGS!`
+      );
 
       const invoiceLines = [
         `${cafeNameText}`,
-        `Scheme No 59, AB Road`,
+        `${CAFE_ADDRESS}`,
         cleanContact ? `Contact: ${cleanContact}` : ``,
         `${nowLabel}`,
         divider,
@@ -3206,13 +3243,7 @@
         `Guest : ${guestLine}`,
         `Biller: ${billerLine}`,
         divider,
-        `ITEM           RATE QTY    AMT`,
-        divider,
-        ...itemLines,
-        divider,
-        ...summaryLines,
-        divider,
-        `Thank you for visiting CGS!`
+        ...bodyLines
       ].filter(Boolean).join("\n");
 
       const titleBlock = [
@@ -3286,7 +3317,11 @@
 
       const calcForWa = {
         subtotal: bill.subtotal,
+        taxableSubtotal: bill.taxableSubtotal,
+        posOnlySubtotal: bill.posOnlySubtotal,
         scEnabled: bill.scEnabled,
+        scType: bill.scType,
+        scValue: bill.scValue,
         serviceCharge: bill.serviceCharge,
         cgstEnabled: bill.cgstEnabled,
         cgstRate: bill.cgstRate,
@@ -3372,7 +3407,8 @@
           name: i.name,
           qty: Number(i.unsentQty),
           price: Number(i.price),
-          specialNote: sanitizeSpecialNote(i.specialNote || "")
+          specialNote: sanitizeSpecialNote(i.specialNote || ""),
+          isPosOnly: Boolean(i.isPosOnly)
         }));
 
       if (!unsentItems.length) return;
@@ -3429,39 +3465,80 @@
         ? bill.lineItems
         : [];
 
-      const rowsHtml = lineItems.length > 0
-        ? lineItems.map(item => {
-            const qty = Number(item.qty || 1);
-            const rate = Number(item.price || 0);
-            const amt = qty * rate;
-            return `
-              <tr>
-                <td>${escapeHtml(item.name)}</td>
-                <td class="num">${rate.toFixed(2)}</td>
-                <td class="qty-col">${qty}</td>
-                <td class="num">${amt.toFixed(2)}</td>
-              </tr>
-            `;
-          }).join("")
-        : `
-            <tr>
-              <td colspan="4">${escapeHtml(bill.itemsSummary || "Order Items")}</td>
-            </tr>
-          `;
+      const posOnlyItems = lineItems.filter(i => Boolean(i.isPosOnly || i.is_pos_only));
+      const posOnlyAmt = Number(
+        bill.posOnlySubtotal !== undefined
+          ? bill.posOnlySubtotal
+          : posOnlyItems.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0)
+      );
+      const hasPosOnly = posOnlyItems.length > 0 || posOnlyAmt > 0;
+      const taxableItems = hasPosOnly
+        ? lineItems.filter(i => !(i.isPosOnly || i.is_pos_only))
+        : lineItems;
+
+      const renderItemRows = (items) => items.map(item => {
+        const qty = Number(item.qty || 1);
+        const rate = Number(item.price || 0);
+        const amt = qty * rate;
+        return `
+          <tr>
+            <td>${escapeHtml(item.name)}</td>
+            <td class="num">${rate.toFixed(2)}</td>
+            <td class="qty-col">${qty}</td>
+            <td class="num">${amt.toFixed(2)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const mainRowsHtml = lineItems.length > 0
+        ? renderItemRows(taxableItems)
+        : `<tr><td colspan="4">${escapeHtml(bill.itemsSummary || "Order Items")}</td></tr>`;
+
+      const taxableSubAmt = Number(
+        bill.taxableSubtotal !== undefined
+          ? bill.taxableSubtotal
+          : Math.max(0, Number(bill.subtotal || 0) - posOnlyAmt)
+      );
+      const regularSubAmt = Number(
+        bill.subtotal !== undefined && !hasPosOnly
+          ? bill.subtotal
+          : taxableSubAmt
+      );
+
+      const scType = bill.scType || state.settings.scType || "percent";
+      const scValue = bill.scValue !== undefined ? bill.scValue : state.settings.scValue;
+      const scLabelText = formatServiceChargeLabel(scType, scValue);
 
       const totalsRows = [
-        `<div class="receipt-total-row"><span class="receipt-total-label">Subtotal</span><span class="receipt-total-val">₹${Number(bill.subtotal).toFixed(2)}</span></div>`
+        `<div class="receipt-total-row"><span class="receipt-total-label">${hasPosOnly ? "Taxable Subtotal" : "Subtotal"}</span><span class="receipt-total-val">${(hasPosOnly ? taxableSubAmt : regularSubAmt).toFixed(2)}</span></div>`
       ];
-      if (Number(bill.serviceCharge || 0) > 0) {
-        totalsRows.push(`<div class="receipt-total-row"><span class="receipt-total-label">Service Charges</span><span class="receipt-total-val">₹${Number(bill.serviceCharge).toFixed(2)}</span></div>`);
-      }
+
       if (Number(bill.cgstAmount || 0) > 0) {
-        totalsRows.push(`<div class="receipt-total-row"><span class="receipt-total-label">CGST (${bill.cgstRate}%)</span><span class="receipt-total-val">₹${Number(bill.cgstAmount).toFixed(2)}</span></div>`);
+        totalsRows.push(`<div class="receipt-total-row"><span class="receipt-total-label">CGST (${bill.cgstRate}%)</span><span class="receipt-total-val">${Number(bill.cgstAmount).toFixed(2)}</span></div>`);
       }
       if (Number(bill.sgstAmount || 0) > 0) {
-        totalsRows.push(`<div class="receipt-total-row"><span class="receipt-total-label">SGST (${bill.sgstRate}%)</span><span class="receipt-total-val">₹${Number(bill.sgstAmount).toFixed(2)}</span></div>`);
+        totalsRows.push(`<div class="receipt-total-row"><span class="receipt-total-label">SGST (${bill.sgstRate}%)</span><span class="receipt-total-val">${Number(bill.sgstAmount).toFixed(2)}</span></div>`);
       }
-      totalsRows.push(`<div class="receipt-total-row receipt-grand"><span class="receipt-total-label">TOTAL PAYABLE</span><span class="receipt-total-val">₹${Number(bill.grandTotal).toFixed(2)}</span></div>`);
+      if (Number(bill.serviceCharge || 0) > 0) {
+        totalsRows.push(`<div class="receipt-total-row"><span class="receipt-total-label">${escapeHtml(scLabelText)}</span><span class="receipt-total-val">${Number(bill.serviceCharge).toFixed(2)}</span></div>`);
+      }
+
+      const posOnlyRowsHtml = hasPosOnly && posOnlyItems.length > 0
+        ? `
+          <div class="receipt-divider"></div>
+          <table class="receipt-table">
+            <tbody>
+              ${renderItemRows(posOnlyItems)}
+            </tbody>
+          </table>
+        `
+        : "";
+
+      const grandTotalHtml = `
+        <div class="receipt-totals-block">
+          <div class="receipt-total-row receipt-grand"><span class="receipt-total-label">TOTAL PAYABLE</span><span class="receipt-total-val">₹${Number(bill.grandTotal).toFixed(2)}</span></div>
+        </div>
+      `;
 
       const qrBlockHtml = bill.mode === "UPI"
         ? `
@@ -3483,8 +3560,8 @@
       return `
         <div class="receipt-sheet">
           <div class="receipt-center">
-            <div class="receipt-header-brand">CGS - COFFEE, GRILL &amp; SHOTS</div>
-            <div>Scheme No 59, AB Road</div>
+            <div class="receipt-header-brand">${escapeHtml(CAFE_NAME)}</div>
+            <div>${escapeHtml(CAFE_ADDRESS)}</div>
             <div>Contact: ${escapeHtml(contactVal)}</div>
             <div>${escapeHtml(bill.dateTimeLabel || `${bill.date} ${bill.time}`)}</div>
           </div>
@@ -3506,13 +3583,16 @@
               </tr>
             </thead>
             <tbody>
-              ${rowsHtml}
+              ${mainRowsHtml}
             </tbody>
           </table>
           <div class="receipt-divider"></div>
           <div class="receipt-totals-block">
             ${totalsRows.join("")}
           </div>
+          ${posOnlyRowsHtml}
+          <div class="receipt-divider"></div>
+          ${grandTotalHtml}
           ${qrBlockHtml}
           <div class="receipt-divider"></div>
           <div class="receipt-center">
@@ -3558,10 +3638,8 @@
       const dlg = document.getElementById("confirmCloseDialog");
       if (!dlg.open) dlg.showModal();
 
-      // Quick print immediately
       printHtmlContent(buildBillReceiptHtml(draftBill));
 
-      // Copy receipt image to clipboard & launch WhatsApp if enabled and mobile number is present
       if (state.settings.waSendBillEnabled && /^[6-9]\d{9}$/.test(draftBill.customerPhone || "")) {
         await copyReceiptImageToClipboard(draftBill);
         launchWhatsAppForCustomer(table, draftBill);
@@ -3616,6 +3694,8 @@
               tableId: bill.tableId || table.id,
               startedAt: bill.startedAt || table.startedAt || null,
               billerName: bill.billerName || currentBillerName,
+              scType: bill.scType,
+              scValue: bill.scValue,
               consumedItems: bill.lineItems || [],
               receiptUrl: bill.receiptUrl || ""
             },

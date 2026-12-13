@@ -56,9 +56,13 @@
     .category-block.is-dragging { outline: 2px solid var(--dragged-source-color); opacity: 0.4; }
     .category-block.drag-over { outline: 2px dashed var(--drop-target-hover-color); background-color: var(--drop-target-bg); }
 
-    .category-header { background-color: var(--admin-surface); padding: 14px 22px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .category-header { background-color: var(--admin-surface); padding: 14px 22px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
     .category-header:hover { background-color: #1e1a16; }
-    .category-title-display { display: flex; align-items: center; width: 100%; overflow: hidden; }
+    .category-title-display { display: flex; align-items: center; flex: 1; min-width: 0; overflow: hidden; }
+
+    .pos-only-pill { font-family: 'Oswald', sans-serif; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; padding: 2px 7px; border-radius: 2px; background: rgba(197, 168, 128, 0.14); border: 1px solid rgba(197, 168, 128, 0.45); color: var(--accent-gold); margin-left: 10px; flex-shrink: 0; }
+    .header-flag-group { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); }
+    .header-flag-label { font-family: 'Oswald', sans-serif; font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text-muted); }
 
     .category-edit-grid-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; width: 100%; margin-bottom: 14px; }
     .category-edit-actions-row { display: flex; gap: 12px; justify-content: flex-end; align-items: center; width: 100%; }
@@ -181,7 +185,14 @@
           <option value="eatables">Eatables</option>
         </select>
       </div>
-      <div style="display: flex; gap: 10px; justify-content: flex-end;">
+      <div style="display: flex; gap: 14px; justify-content: flex-end; align-items: center; flex-wrap: wrap;">
+        <label class="header-flag-group" style="cursor:pointer;">
+          <label class="switch-wrapper">
+            <input type="checkbox" class="switch-input" id="new-cat-pos-only" />
+            <span class="switch-rail"><span class="switch-indicator"></span></span>
+          </label>
+          <span class="header-flag-label">POS Only (Hide on Print)</span>
+        </label>
         <button type="button" class="primary-btn" style="padding: 8px 18px; font-size: 11px;" onclick="saveTopCreatedCategory()">Save Section</button>
         <button type="button" class="btn-edit-header" onclick="closeTopCreationRow()">Cancel</button>
       </div>
@@ -308,7 +319,7 @@
 
     async function loadStructureFromSupabase() {
       const [{ data: cats, error: catErr }, { data: items, error: itemErr }] = await Promise.all([
-        supabaseClient.from("categories").select("id, super_category, sub_category_name, sub_category_desc, origin_type, tag, is_hidden, sort_order").order("sort_order", { ascending: true }),
+        supabaseClient.from("categories").select("id, super_category, sub_category_name, sub_category_desc, origin_type, tag, is_hidden, is_pos_only, sort_order").order("sort_order", { ascending: true }),
         supabaseClient.from("items").select("id, category_id, name, description, is_featured, is_hidden, sort_order").order("sort_order", { ascending: true })
       ]);
       if (catErr) throw catErr;
@@ -336,6 +347,7 @@
         originType: c.origin_type || "beverages",
         tag: c.tag || "",
         hidden: Boolean(c.is_hidden),
+        isPosOnly: Boolean(c.is_pos_only),
         items: itemsByCat.get(c.id) || []
       }));
     }
@@ -392,6 +404,7 @@
       document.getElementById("new-cat-sub").value = "";
       document.getElementById("new-cat-desc").value = "";
       document.getElementById("new-cat-tag").value = "";
+      document.getElementById("new-cat-pos-only").checked = false;
       document.getElementById("top-creation-stage").style.display = "block";
     }
 
@@ -402,6 +415,7 @@
     function saveTopCreatedCategory() {
       const superTitle = document.getElementById("new-cat-super").value.trim() || "NEW GROUP";
       const subTitle = document.getElementById("new-cat-sub").value.trim() || "New Section";
+      const posOnly = Boolean(document.getElementById("new-cat-pos-only")?.checked);
       MASTER_CATEGORIES.unshift({
         id: "cat_" + Date.now(),
         sortOrder: 0,
@@ -411,6 +425,7 @@
         tag: document.getElementById("new-cat-tag").value.trim(),
         originType: document.getElementById("new-cat-origin").value,
         hidden: false,
+        isPosOnly: posOnly,
         items: []
       });
       closeTopCreationRow();
@@ -445,6 +460,13 @@
     function toggleCategoryVisibilityMask(idx, event) {
       event.stopPropagation();
       MASTER_CATEGORIES[idx].hidden = !MASTER_CATEGORIES[idx].hidden;
+      setPendingChanges(true);
+      renderPanel();
+    }
+
+    function toggleCategoryPosOnly(idx, checked, event) {
+      if (event) event.stopPropagation();
+      MASTER_CATEGORIES[idx].isPosOnly = Boolean(checked);
       setPendingChanges(true);
       renderPanel();
     }
@@ -622,6 +644,10 @@
         blockEl.addEventListener("dragleave", handleCategoryDragLeave);
         blockEl.addEventListener("drop", handleCategoryDrop);
 
+        const posOnlyBadge = block.isPosOnly
+          ? `<span class="pos-only-pill" title="Hidden on Print Menu; chargeable on POS">POS Only</span>`
+          : "";
+
         const headerHtml = EDITING_CATEGORIES[blockIndex]
           ? `
             <div style="display:flex; flex-direction:column; width:100%;" onclick="event.stopPropagation()">
@@ -636,6 +662,13 @@
                 </select>
               </div>
               <div class="category-edit-actions-row">
+                <label class="header-flag-group" style="cursor:pointer; margin-right:auto;">
+                  <label class="switch-wrapper">
+                    <input type="checkbox" class="switch-input" ${block.isPosOnly ? "checked" : ""} onchange="toggleCategoryPosOnly(${blockIndex}, this.checked, event)" />
+                    <span class="switch-rail"><span class="switch-indicator"></span></span>
+                  </label>
+                  <span class="header-flag-label">POS Only Section (Exclude from Print)</span>
+                </label>
                 <button type="button" class="btn-edit-header" style="color:var(--accent-gold); border-color:var(--accent-gold);" onclick="toggleCategoryEditMode(${blockIndex}, event)">Done</button>
                 <button type="button" class="btn-edit-header" onclick="cancelCategoryEditMode(${blockIndex}, event)">Cancel</button>
                 <button type="button" class="btn-delete" onclick="removeWholeCategoryBlock(${blockIndex}, event)">Delete</button>
@@ -649,11 +682,22 @@
               <strong>${block.superCategory.toUpperCase()}</strong>
               <span style="color:var(--accent-gold); margin:0 8px;">➔</span>
               <span style="font-weight:600;">${block.subCategoryName}</span>
+              ${posOnlyBadge}
             </div>
-            <div style="display:flex; gap:10px; align-items:center;" onclick="event.stopPropagation()">
-              <label class="switch-wrapper" title="Show/Hide Section">
-                <input type="checkbox" class="switch-input" ${!block.hidden ? "checked" : ""} onchange="toggleCategoryVisibilityMask(${blockIndex}, event)" />
-                <span class="switch-rail"><span class="switch-indicator"></span></span>
+            <div style="display:flex; gap:14px; align-items:center;" onclick="event.stopPropagation()">
+              <label class="header-flag-group" title="POS Only: Hide from Print Menu but keep chargeable in POS">
+                <span class="header-flag-label">POS Only</span>
+                <label class="switch-wrapper">
+                  <input type="checkbox" class="switch-input" ${block.isPosOnly ? "checked" : ""} onchange="toggleCategoryPosOnly(${blockIndex}, this.checked, event)" />
+                  <span class="switch-rail"><span class="switch-indicator"></span></span>
+                </label>
+              </label>
+              <label class="header-flag-group" title="Show/Hide Section">
+                <span class="header-flag-label">Active</span>
+                <label class="switch-wrapper">
+                  <input type="checkbox" class="switch-input" ${!block.hidden ? "checked" : ""} onchange="toggleCategoryVisibilityMask(${blockIndex}, event)" />
+                  <span class="switch-rail"><span class="switch-indicator"></span></span>
+                </label>
               </label>
               <button type="button" class="btn-edit-header" onclick="toggleCategoryEditMode(${blockIndex}, event)">Edit Header</button>
             </div>
@@ -765,6 +809,7 @@
             origin_type: cat.originType || "beverages",
             tag: cat.tag || "",
             is_hidden: Boolean(cat.hidden),
+            is_pos_only: Boolean(cat.isPosOnly),
             sort_order: cat.sortOrder,
             legacy_index: cat.sortOrder
           };
