@@ -4,6 +4,6 @@ const ADMIN_MODULES = [
   { title: "Inventory", subtitle: "Stock & Purchases", icon: "📦", url: "#", active: false },
   { title: "POS", subtitle: "Orders & Receipts", icon: "🧾", url: "/admin/pos.html", active: false },
   { title: "Customers", subtitle: "CRM", icon: "👥", url: "#", active: false },
-  { title: "Reports", subtitle: "Analytics", icon: "📊", url: "#", active: false },
+  { title: "Reports", subtitle: "Sales trends, top items & customers", icon: "📊", url: "/admin/reports.html", active: true },
   { title: "Site Settings", subtitle: "Manage Address, Phone Number", icon: "⚙️", url: "/admin/settings.html", active: true }
 ];

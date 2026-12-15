@@ -3,23 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sales & Operations Analytics • CGS Admin</title>
+  <title>Reports and Analytics • CGS Admin</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/environment.js"></script>
   <script src="/admin/session.js"></script>
   <script src="/admin/rbac.js"></script>
+  <script src="/admin/nav.js" defer></script>
   <style>
     :root {
-      --bg: #f6f1ea;
-      --surface: #fffdf9;
-      --surface-alt: #f2ece2;
-      --ink: #241914;
-      --muted: #6e5c52;
-      --border: #dfd4c5;
-      --accent: #3b2319;
-      --accent-ink: #fffdf9;
-      --accent-soft: #efe5d8;
-      --warm-gold: #9c6638;
+      --bg: #241d1a;
+      --surface: #2f2723;
+      --surface-alt: #3a312c;
+      --ink: #f6efe6;
+      --muted: #cdbfae;
+      --border: #52443b;
+      --accent: #dcbf92;
+      --accent-ink: #1f1917;
+      --accent-soft: rgba(220, 191, 146, 0.14);
+      --warm-gold: #e0b07a;
     }
     * { box-sizing: border-box; }
     body {
@@ -62,6 +63,8 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       background: var(--surface-alt);
+      color: var(--ink);
+      color-scheme: dark;
       font: inherit;
     }
     .btn {
@@ -130,9 +133,9 @@
 <body>
   <header>
     <div style="display:flex; align-items:center; gap:10px;">
-      <a href="/admin/pos.html" class="btn">← Back to POS</a>
-      <a href="/admin/users.html" class="btn" id="navUsersBtn" style="display:none;">Users &amp; Roles</a>
-      <h1>Sales &amp; Operations Analytics</h1>
+      <!-- Navigation now lives in the common bar (/admin/nav.js). Hidden hook kept because this page's script toggles #navUsersBtn. -->
+      <span style="display:none;" aria-hidden="true"><a href="/admin/users.html" class="btn" id="navUsersBtn" style="display:none;">Users &amp; Roles</a></span>
+      <h1>Reports and Analytics</h1>
     </div>
     <button type="button" class="btn btn-primary" id="btnExportAnalyticsCsv">Export CSV</button>
   </header>
@@ -217,9 +220,9 @@
         const w = Math.max(4, Math.round((val / maxVal) * 230));
         const y = idx * 24 + 6;
         return `
-          <text x="4" y="${y + 14}" font-size="11" fill="#241914">${String(r[labelKey]).slice(0, 18)}</text>
-          <rect x="145" y="${y + 2}" width="${w}" height="16" rx="4" fill="#3b2319" />
-          <text x="${152 + w}" y="${y + 14}" font-size="11" font-weight="600" fill="#6e5c52">${formatFn(val)}</text>
+          <text x="4" y="${y + 14}" font-size="11" fill="#f6efe6">${String(r[labelKey]).slice(0, 18)}</text>
+          <rect x="145" y="${y + 2}" width="${w}" height="16" rx="4" fill="#dcbf92" />
+          <text x="${152 + w}" y="${y + 14}" font-size="11" font-weight="600" fill="#cdbfae">${formatFn(val)}</text>
         `;
       }).join("");
       return `<svg class="chart" viewBox="0 0 460 ${h}">${bars}</svg>`;

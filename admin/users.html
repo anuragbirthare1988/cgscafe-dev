@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Staff Users &amp; Roles</title>
+  <title>User Access • CGS Admin</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -11,19 +11,20 @@
   <script src="/js/environment.js"></script>
   <script src="/admin/session.js"></script>
   <script src="/admin/rbac.js"></script>
+  <script src="/admin/nav.js" defer></script>
   <style>
     :root {
-      --bg: #140f0d;
-      --surface: #1f1917;
-      --surface-2: #28201d;
-      --border: #3a2e28;
-      --text: #f3ece2;
-      --muted: #b5a695;
-      --gold: #c5a880;
-      --gold-strong: #d4b483;
-      --danger: #e06c6c;
-      --ok: #7ac074;
-      --warn: #e5b567;
+      --bg: #241d1a;
+      --surface: #2f2723;
+      --surface-2: #3a312c;
+      --border: #52443b;
+      --text: #f6efe6;
+      --muted: #cdbfae;
+      --gold: #dcbf92;
+      --gold-strong: #ecd3a8;
+      --danger: #ff8a80;
+      --ok: #8fd18a;
+      --warn: #f0c27a;
     }
 
     * { box-sizing: border-box; }
@@ -92,7 +93,7 @@
       gap: 6px;
       transition: 0.15s ease;
       background: var(--gold);
-      color: #140f0d;
+      color: #1f1917;
     }
 
     .btn:hover:not(:disabled) { background: var(--gold-strong); }
@@ -104,7 +105,7 @@
       border-color: var(--border);
     }
 
-    .btn-secondary:hover:not(:disabled) { background: #332925; }
+    .btn-secondary:hover:not(:disabled) { background: #4a3f38; }
 
     .btn-danger {
       background: rgba(224, 108, 108, 0.16);
@@ -504,7 +505,7 @@
       margin-top: 10px;
       padding: 10px 12px;
       border-radius: 8px;
-      background: #0e0a09;
+      background: #1f1917;
       border: 1px solid var(--border);
       color: #e8d8c3;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -539,15 +540,14 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <h1>Staff Users &amp; Roles</h1>
+      <h1>User Access</h1>
       <span class="operator-pill" id="currentOperatorLabel">Checking session...</span>
     </div>
-    <nav class="nav-actions">
-      <a class="btn btn-secondary btn-sm" href="/admin/pos.html">POS</a>
-      <a class="btn btn-secondary btn-sm" href="/menu/cogs.html">Menu &amp; Prep Matrix</a>
+    <div class="nav-actions">
       <button type="button" class="btn btn-secondary btn-sm" id="btnRefreshUsers">Refresh</button>
-      <button type="button" class="btn btn-secondary btn-sm" id="btnLogout">Logout</button>
-    </nav>
+      <!-- Logout now lives in the common nav (/admin/nav.js); hidden hook kept because this page binds #btnLogout. -->
+      <span style="display:none;" aria-hidden="true"><button type="button" class="btn btn-secondary btn-sm" id="btnLogout">Logout</button></span>
+    </div>
   </header>
 
   <main class="container">

@@ -19,16 +19,13 @@
     <!-- Admin-Specific Logic -->
     <script src="module.js"></script>
     <script src="session.js"></script>
+    <script src="/admin/nav.js" defer></script>
 
-    <!-- Global Scripts (Load these before page logic so they are ready) -->
-    <script src="/js/custom.js"></script>
-    <script src="/js/components.js"></script>
-    <script src="/js/animations.js"></script>
 
     <style>
         :root {
-            --bg-outer: #f4eae1; --bg-card: #282220; --text-gold: #dabba0;
-            --brand-orange: #d17533; --input-bg: #1e1917; --input-border: #3a3230;
+            --bg-outer: #241d1a; --bg-card: #2f2723; --text-gold: #e8cfa6;
+            --brand-orange: #d17533; --input-bg: #231c19; --input-border: #5a4b41;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -43,7 +40,7 @@
         }
 
         .settingsContent {
-            padding-top: 64px;
+            padding-top: 0;
         }
 
         .header-container {
@@ -52,7 +49,7 @@
             background: var(--bg-outer);
             z-index: 10;
         }
-        .calc-title { font-family: 'Cormorant Garamond', serif; font-size: 1.8rem; color: #444; }
+        .calc-title { font-family: 'Cormorant Garamond', serif; font-size: 1.8rem; color: #f6efe6; }
 
         .scroll-wrapper {
             flex: 1;
@@ -65,6 +62,7 @@
 
         .compact-card {
             background-color: var(--bg-card);
+            border: 1px solid #52443b;
             border-radius: 8px;
             padding: 1.5rem;
             display: grid;
@@ -85,7 +83,7 @@
             border-color: var(--brand-orange);
         }
         .phone-prefix {
-            background-color: #3a3230;
+            background-color: #3f352f;
             color: var(--text-gold);
             padding: 0.65rem 0.75rem;
             font-size: 0.95rem;
@@ -104,7 +102,7 @@
 
         @media (max-width: 768px) {
             .settingsContent {
-                padding-top: 92px;
+                padding-top: 0;
             }
             .compact-card {
                 grid-template-columns: 1fr !important;
@@ -119,7 +117,7 @@
         .full-width { grid-column: span 3; }
 
         .field-group { display: flex; flex-direction: column; gap: 0.4rem; }
-        .compact-label { color: var(--text-gold); font-size: 0.72rem; text-transform: uppercase; }
+        .compact-label { color: var(--text-gold); font-size: 0.74rem; letter-spacing: 0.04em; text-transform: uppercase; }
         .compact-control { width: 100%; background-color: var(--input-bg); border: 1px solid var(--input-border); color: #fff; padding: 0.65rem; border-radius: 6px; }
 
         .settingsContent button { grid-column: span 3; background-color: var(--brand-orange); color: white; border: none; padding: 1rem; border-radius: 6px; font-weight: bold; cursor: pointer; }
@@ -127,9 +125,6 @@
     </style>
 </head>
 <body class="admin-auth-pending">
-    <!-- Public header hidden automatically on /admin/* by session.js -->
-    <header id="header"></header>
-
     <div class="settingsContent">
         <div class="header-container">
             <h1 class="calc-title">Site Settings</h1>
@@ -204,9 +199,6 @@
             </form>
         </div>
     </div>
-
-    <footer class="site-footer" id="footer"></footer>
-    <div id="preloader"></div>
 
     <script>
         const form = document.getElementById('settings-form');

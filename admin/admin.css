@@ -3,8 +3,8 @@
 body {
     margin: 0;
     min-height: 100vh;
-    background-color: #dcd2c4;
-    color: #261c17;
+    background-color: #241d1a;
+    color: #f6efe6;
 }
 
 body.admin-auth-pending .grid,
@@ -44,9 +44,9 @@ body.admin-auth-pending #cgs-common-admin-bar {
     flex-direction: row;
     align-items: center;
     gap: 14px;
-    background-color: #ebe4d8;
-    border: 1px solid #c6b8a5;
-    border-left: 4px solid #9e7944;
+    background-color: #2f2723;
+    border: 1px solid #52443b;
+    border-left: 4px solid #c9a56a;
     border-radius: 10px;
     padding: 16px 18px;
     min-height: 94px;
@@ -58,8 +58,8 @@ body.admin-auth-pending #cgs-common-admin-bar {
 
 .grid .tile:hover {
     transform: translateY(-2px);
-    background-color: #f2ece2;
-    border-color: #9e7944;
+    background-color: #3a312c;
+    border-color: #c9a56a;
     box-shadow: 0 8px 18px rgba(38, 28, 23, 0.1);
 }
 
@@ -72,7 +72,7 @@ body.admin-auth-pending #cgs-common-admin-bar {
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    background-color: #332620;
+    background-color: #3f352f;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -81,7 +81,7 @@ body.admin-auth-pending #cgs-common-admin-bar {
 
 .grid .tile:hover .tile-badge {
     transform: scale(1.04);
-    background-color: #42322a;
+    background-color: #4d4038;
 }
 
 .grid .tile-badge svg {
@@ -105,11 +105,11 @@ body.admin-auth-pending #cgs-common-admin-bar {
     font-size: 1.12rem !important;
     font-weight: 600 !important;
     line-height: 1.25;
-    color: #261c17 !important;
+    color: #f6efe6 !important;
 }
 
 .grid .tile:hover h2 {
-    color: #6b4d22 !important;
+    color: #ecd3a8 !important;
 }
 
 .grid .tile p {
@@ -118,5 +118,45 @@ body.admin-auth-pending #cgs-common-admin-bar {
     font-size: 0.82rem !important;
     font-weight: 400 !important;
     line-height: 1.42;
-    color: #57483e !important;
+    color: #cdbfae !important;
+}
+
+/* Tiles without a live link yet: faded + inert. They enable automatically once
+   the module in module.js gets a real url (see renderDashboard in admin.js). */
+.grid .tile.is-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    border-left-color: #52443b;
+    box-shadow: none;
+}
+
+.grid .tile.is-disabled:hover {
+    transform: none;
+    background-color: #2f2723;
+    border-color: #52443b;
+    box-shadow: none;
+}
+
+.grid .tile.is-disabled:hover h2 {
+    color: #f6efe6 !important;
+}
+
+.grid .tile.is-disabled:hover .tile-badge {
+    transform: none;
+    background-color: #3f352f;
+}
+
+.grid .tile-soon {
+    display: inline-block;
+    align-self: flex-start;
+    margin-top: 8px;
+    padding: 2px 8px;
+    border: 1px solid #52443b;
+    border-radius: 999px;
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #cdbfae;
 }

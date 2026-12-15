@@ -8,21 +8,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-dark-color: #0c0a08;
-      --bg-card-color: #12100e;
-      --bg-sidebar-color: #161310;
+      --bg-dark-color: #1b1512;
+      --bg-card-color: #221b18;
+      --bg-sidebar-color: #2a221e;
       --accent-gold: #c5a880;
-      --text-main: #e6dfd5;
-      --text-muted: #8c7b68;
-      --text-darker: #524639;
-      --border-color: #221d17;
+      --text-main: #f0e8dc;
+      --text-muted: #b3a391;
+      --text-darker: #8c7b68;
+      --border-color: #3a2f29;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background-color: #050403; color: var(--text-main); font-family: 'Plus Jakarta Sans', sans-serif; -webkit-font-smoothing: antialiased; }
+    body { background-color: #241d1a; color: var(--text-main); font-family: 'Plus Jakarta Sans', sans-serif; -webkit-font-smoothing: antialiased; }
     
-    .top-menu-selector-hub { background-color: #1c1814; border-bottom: 2px solid var(--border-color); padding: 15px 30px; position: sticky; top: 0; z-index: 9999; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    .top-menu-selector-hub { background-color: #2f2723; border-bottom: 2px solid var(--border-color); padding: 15px 30px; position: sticky; top: var(--cgs-nav-h, 0px); z-index: 9999; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
     .brand-logo-txt { font-family: 'Oswald', sans-serif; font-size: 22px; letter-spacing: 2px; color: var(--accent-gold); text-transform: uppercase; }
-    .nav-toggle-cluster { display: flex; background: #0c0a08; padding: 4px; border-radius: 4px; border: 1px solid var(--border-color); }
+    .nav-toggle-cluster { display: flex; background: #1b1512; padding: 4px; border-radius: 4px; border: 1px solid var(--border-color); }
     .toggle-view-btn { background: none; border: none; color: var(--text-muted); font-family: 'Oswald', sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; padding: 8px 24px; cursor: pointer; transition: all 0.3s; }
     .toggle-view-btn.active { background-color: var(--accent-gold); color: var(--bg-dark-color); }
     .btn-print-action { background-color: var(--accent-gold); color: var(--bg-dark-color); border: none; padding: 10px 28px; font-family: 'Oswald', sans-serif; font-size: 13px; font-weight: 600; text-transform: uppercase; cursor: pointer; }
@@ -38,14 +38,14 @@
     .menu-page-content-pane { flex: 1; height: 120mm; display: flex; flex-direction: column; padding-left: 8mm; position: relative; }
     .concept-wrapper { display: flex; flex-direction: column; justify-content: flex-start; height: 100%; padding-top: 10mm; padding-right: 15mm; padding-left: 5mm; }
     .concept-title { font-family: 'Oswald', sans-serif; font-size: 26px; font-weight: 500; letter-spacing: 5px; color: var(--accent-gold); text-transform: uppercase; margin-bottom: 24px; }
-    .concept-body-text { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12.5px; color: #8e8479; line-height: 1.8; font-weight: 400; }
+    .concept-body-text { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12.5px; color: #b0a698; line-height: 1.8; font-weight: 400; }
     .concept-body-text p { margin-bottom: 18px; }
     .highlight-white { color: #fcfaf7; font-weight: 500; }
     
     .section-horizontal-band { width: 100%; margin-bottom: 34px; display: flex; flex-direction: column; }
     .section-header-title { margin-bottom: 14px; border-bottom: 1px solid rgba(197, 168, 128, 0.08); padding-bottom: 6px; }
     .section-header-title h3 { font-family: 'Oswald', sans-serif; font-size: 15px; font-weight: 500; letter-spacing: 3px; color: var(--accent-gold); text-transform: uppercase; }
-    .section-header-desc { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; color: #9c8c7a; line-height: 1.45; margin-top: 4px; }
+    .section-header-desc { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; color: #bcae9c; line-height: 1.45; margin-top: 4px; }
     
     .products-masonry-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 24px; width: 100%; }
     .product-column-row { display: flex; flex-direction: column; overflow: hidden; }
@@ -54,9 +54,9 @@
     .star-marker { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 10px; color: var(--accent-gold); flex-shrink: 0; line-height: 1; }
     
     .product-desc-text { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; color: var(--text-muted); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; }
-    .embedded-metric-group { color: var(--text-muted); font-size: 11px; font-weight: 400; font-family: 'Plus Jakarta Sans', sans-serif; margin-left: 6px; white-space: nowrap; display: inline-block; }
+    .embedded-metric-group { color: var(--text-muted); font-size: 11px; font-weight: 400; font-family: 'Plus Jakarta Sans', sans-serif; white-space: nowrap; display: inline-block; }
     
-    .footer-stamp-line { position: absolute; bottom: 6mm; left: 22mm; right: 8mm; font-family: 'Oswald', sans-serif; font-size: 11px; color: #3b332b; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(197, 168, 128, 0.04); padding-top: 6px; }
+    .footer-stamp-line { position: absolute; bottom: 6mm; left: 22mm; right: 8mm; font-family: 'Oswald', sans-serif; font-size: 11px; color: #7a6b5c; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(197, 168, 128, 0.04); padding-top: 6px; }
 
     @media print {
       body { background-color: var(--bg-dark-color) !important; color: var(--text-main) !important; }
@@ -92,6 +92,7 @@
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/js/environment.js"></script>
+  <script src="/admin/nav.js" defer></script> <!-- Common nav: only renders for a signed-in staff member -->
   <script>
     let ACTIVE_CANVAS = 'beverages';
     let MASTER_DATABASE = { categories: [] };
@@ -257,17 +258,18 @@
       } catch (_) {}
 
       const [{ data: cats, error: catErr }, { data: items, error: itemErr }] = await Promise.all([
-        client.from('categories').select('*').order('sort_order', { ascending: true }),
-        client.from('items').select('*').order('sort_order', { ascending: true })
+        client.from('categories').select('*').range(0, 4999).order('sort_order', { ascending: true }),
+        client.from('items').select('*').range(0, 4999).order('sort_order', { ascending: true })
       ]);
       if (catErr) throw catErr;
       if (itemErr) throw itemErr;
 
       const itemsByCat = new Map();
       (items || []).forEach(it => {
-        if (!itemsByCat.has(it.category_id)) itemsByCat.set(it.category_id, []);
+        const catKey = String(it.category_id ?? '').trim().toLowerCase();
+        if (!itemsByCat.has(catKey)) itemsByCat.set(catKey, []);
         const resolved = resolvePrintItemPrice(it, globalMargin);
-        itemsByCat.get(it.category_id).push({
+        itemsByCat.get(catKey).push({
           id: it.id,
           name: it.name || '',
           description: it.description || '',
@@ -288,7 +290,7 @@
           tag: c.tag || '',
           hidden: Boolean(c.is_hidden),
           isPosOnly: Boolean(c.is_pos_only),
-          items: itemsByCat.get(c.id) || []
+          items: itemsByCat.get(String(c.id ?? '').trim().toLowerCase()) || []
         }))
       };
     }
@@ -409,13 +411,17 @@
           if (qtyPart && pricePart) metricsLine = `${qtyPart} · ${pricePart}`;
           else                      metricsLine = `${qtyPart}${pricePart}`;
 
+          const descWithSeparator = (cleanDescription && metricsLine)
+            ? `${cleanDescription} · `
+            : cleanDescription;
+
           itemCol.innerHTML = `
             <div class="product-title-row">
               <span class="product-title-text">${item.name}</span>
               ${recommendMarker}
             </div>
             <div class="product-desc-text">
-              ${cleanDescription}<span class="embedded-metric-group">${metricsLine}</span>
+              ${descWithSeparator}<span class="embedded-metric-group">${metricsLine}</span>
             </div>
           `;
           masonryGrid.appendChild(itemCol);
@@ -446,7 +452,7 @@
         </div>
         <div class="menu-page-content-pane"></div>
         <div class="footer-stamp-line">
-          <span style="font-family:'Plus Jakarta Sans'; font-size:9.5px; color:#4a3f34; letter-spacing:0.8px;">✦ Recommended</span>
+          <span style="font-family:'Plus Jakarta Sans'; font-size:9.5px; color:#8c7b68; letter-spacing:0.8px;">✦ Recommended</span>
           <span>${pageIndex}</span>
         </div>
       `;
