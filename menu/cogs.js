@@ -1819,7 +1819,7 @@ async function saveIngredientStockChanges() {
 
     if (newName) {
       newIngredientDatabase.push({ name: newName, bulk_qty, bulk_cost });
-      const prev = ingredientDatabase.find(i => i.name === newName);
+      const prev = ingredientDatabase.find(i => String(i.name || '').trim().toLowerCase() === newName);
       if (
         !prev ||
         Number(prev.bulk_qty) !== bulk_qty ||
@@ -1837,31 +1837,71 @@ async function saveIngredientStockChanges() {
 
   try {
     if (typeof supabaseClient !== 'undefined') {
-      const currentNames = new Set(newIngredientDatabase.map(i => i.name));
-      const removedNames = ingredientDatabase
-        .filter(orig => !currentNames.has(orig.name))
-        .map(orig => orig.name);
+      const { data: dbIngredients, error: loadIngError } = await supabaseClient
+        .from('ingredients')
+        .select('id, name');
+      if (loadIngError) throw loadIngError;
 
-      if (removedNames.length > 0) {
+      const dbByLowerName = new Map();
+      (dbIngredients || []).forEach(dbRow => {
+        const key = String(dbRow.name || '').trim().toLowerCase();
+        if (key && !dbByLowerName.has(key)) {
+          dbByLowerName.set(key, dbRow);
+        }
+      });
+
+      const currentNames = new Set(newIngredientDatabase.map(i => i.name));
+      const removedIds = (dbIngredients || [])
+        .filter(dbRow => !currentNames.has(String(dbRow.name || '').trim().toLowerCase()))
+        .map(dbRow => dbRow.id)
+        .filter(Boolean);
+
+      if (removedIds.length > 0) {
         const { error: delError } = await supabaseClient
           .from('ingredients')
           .delete()
-          .in('name', removedNames);
+          .in('id', removedIds);
         if (delError) throw delError;
       }
 
       if (newIngredientDatabase.length > 0) {
         const nowIso = new Date().toISOString();
-        const rowsToUpsert = newIngredientDatabase.map(ing => ({
-          name: ing.name,
-          bulk_qty: ing.bulk_qty,
-          bulk_cost: ing.bulk_cost,
-          updated_at: nowIso
-        }));
-        const { error: upsertError } = await supabaseClient
-          .from('ingredients')
-          .upsert(rowsToUpsert, { onConflict: 'name' });
-        if (upsertError) throw upsertError;
+        const existingRowsToSave = [];
+        const newRowsToInsert = [];
+
+        newIngredientDatabase.forEach(ing => {
+          const matchedDb = dbByLowerName.get(ing.name);
+          if (matchedDb?.id) {
+            existingRowsToSave.push({
+              id: matchedDb.id,
+              name: matchedDb.name,
+              bulk_qty: ing.bulk_qty,
+              bulk_cost: ing.bulk_cost,
+              updated_at: nowIso
+            });
+          } else {
+            newRowsToInsert.push({
+              name: ing.name,
+              bulk_qty: ing.bulk_qty,
+              bulk_cost: ing.bulk_cost,
+              updated_at: nowIso
+            });
+          }
+        });
+
+        if (existingRowsToSave.length > 0) {
+          const { error: updateError } = await supabaseClient
+            .from('ingredients')
+            .upsert(existingRowsToSave, { onConflict: 'id' });
+          if (updateError) throw updateError;
+        }
+
+        if (newRowsToInsert.length > 0) {
+          const { error: insertError } = await supabaseClient
+            .from('ingredients')
+            .insert(newRowsToInsert);
+          if (insertError) throw insertError;
+        }
       }
 
       if (changedIngredientMap.size > 0) {
@@ -1888,7 +1928,9 @@ async function saveIngredientStockChanges() {
     if (pendingSsotTargets.length > 0) {
       pendingSsotTargets.forEach(target => {
         const { ingredientName, inputElement, row } = target;
-        const savedIng = ingredientDatabase.find(i => i.name === ingredientName);
+        const savedIng = ingredientDatabase.find(
+          i => String(i.name || '').trim().toLowerCase() === String(ingredientName || '').trim().toLowerCase()
+        );
         if (savedIng && row) {
           applySsotIngredientToRow(row, savedIng);
           if (inputElement) markUnsaved(inputElement);
