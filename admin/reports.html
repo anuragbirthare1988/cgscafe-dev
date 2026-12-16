@@ -6,6 +6,7 @@
   <title>Reports and Analytics • CGS Admin</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/environment.js"></script>
+  <script src="../js/cgs-loader.js"></script>
   <script src="/admin/session.js"></script>
   <script src="/admin/rbac.js"></script>
   <script src="/admin/nav.js" defer></script>
@@ -243,18 +244,23 @@
     async function loadAnalyticsRange(fromDate, toDate) {
       const client = getClient();
       document.getElementById("rangeSummary").textContent = "Loading...";
+      window.CgsLoader?.show("Loading reports...");
 
-      const [{ data: bills }, { data: items }, { data: adjs }] = await Promise.all([
-        client.from("bills").select("*").gte("bill_date", fromDate).lte("bill_date", toDate).order("bill_date", { ascending: true }),
-        client.from("bill_items").select("*").gte("bill_date", fromDate).lte("bill_date", toDate),
-        client.from("bill_adjustments").select("*").gte("created_at", `${fromDate}T00:00:00`).lte("created_at", `${toDate}T23:59:59`).order("created_at", { ascending: false })
-      ]);
+      try {
+        const [{ data: bills }, { data: items }, { data: adjs }] = await Promise.all([
+          client.from("bills").select("*").gte("bill_date", fromDate).lte("bill_date", toDate).order("bill_date", { ascending: true }),
+          client.from("bill_items").select("*").gte("bill_date", fromDate).lte("bill_date", toDate),
+          client.from("bill_adjustments").select("*").gte("created_at", `${fromDate}T00:00:00`).lte("created_at", `${toDate}T23:59:59`).order("created_at", { ascending: false })
+        ]);
 
-      loadedBills = bills || [];
-      loadedItems = items || [];
-      loadedAdjustments = adjs || [];
+        loadedBills = bills || [];
+        loadedItems = items || [];
+        loadedAdjustments = adjs || [];
 
-      renderDashboard(fromDate, toDate);
+        renderDashboard(fromDate, toDate);
+      } finally {
+        window.CgsLoader?.hide();
+      }
     }
 
     function renderDashboard(fromDate, toDate) {
@@ -462,7 +468,14 @@
       await loadAnalyticsRange(document.getElementById("fromDate").value, today);
     }
 
-    bootAnalytics();
+    (async function () {
+      window.CgsLoader?.show("Loading reports...");
+      try {
+        await bootAnalytics();
+      } finally {
+        window.CgsLoader?.hide();
+      }
+    })();
   </script>
 </body>
 </html>

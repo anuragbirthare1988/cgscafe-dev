@@ -8,6 +8,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="../js/environment.js"></script>
+  <script src="../js/cgs-loader.js"></script>
   <script src="../js/components.js"></script>
   <script src="../js/supabase-config.js"></script>
   <script src="/admin/session.js"></script>
@@ -2213,24 +2214,29 @@
           });
 
           const normalized = [];
-          for (const item of sortedItems) {
-            if (item.is_hidden || item.hidden || item.is_available === false) continue;
-            const cat = catMap.get(item.category_id);
-            if (cat && (cat.is_hidden || cat.hidden)) continue;
+            for (const item of sortedItems) {
+              if (item.is_hidden || item.hidden || item.is_available === false) continue;
 
-            const superCategory = cat?.super_category || item.super_category || 'Menu';
-            const subCategory = cat?.sub_category_name || item.sub_category_name || 'General';
-            const resolvedPrice = window.getBillingItemPrice(item, globalMargin);
+              const cat = catMap.get(item.category_id);
+              const catIsPosOnly = Boolean(cat?.is_pos_only);
+              const catIsHidden = Boolean(cat && (cat.is_hidden || cat.hidden));
 
-            normalized.push({
-              id: item.id,
-              name: item.name,
-              superCategory,
-              subCategory,
-              price: resolvedPrice,
-              isPosOnly: Boolean(cat?.is_pos_only)
-            });
-          }
+              // Hide on POS if the category is hidden AND not marked POS Only
+              if (catIsHidden && !catIsPosOnly) continue;
+
+              const superCategory = cat?.super_category || item.super_category || 'Menu';
+              const subCategory = cat?.sub_category_name || item.sub_category_name || 'General';
+              const resolvedPrice = window.getBillingItemPrice(item, globalMargin);
+
+              normalized.push({
+                id: item.id,
+                name: item.name,
+                superCategory,
+                subCategory,
+                price: resolvedPrice,
+                isPosOnly: catIsPosOnly || Boolean(item.is_pos_only)
+              });
+            }
 
           state.menu = normalized;
           try {
@@ -4503,19 +4509,24 @@
         if (!authed) return;
       }
 
-      loadPersistedState();
-      bindEvents();
-      await applyStaffAccessControls();
-      renderTableTabs();
-      renderCart();
-      updateTodayCount();
-      await hydratePosFromSupabase();
-      await refreshTableSessionsFromSupabase(false);
-      subscribePosTablesRealtime();
-      renderTableTabs();
-      renderCart();
-      updateTodayCount();
-      await loadMenu();
+      window.CgsLoader?.show("Syncing POS...");
+      try {
+        loadPersistedState();
+        bindEvents();
+        await applyStaffAccessControls();
+        renderTableTabs();
+        renderCart();
+        updateTodayCount();
+        await hydratePosFromSupabase();
+        await refreshTableSessionsFromSupabase(false);
+        subscribePosTablesRealtime();
+        renderTableTabs();
+        renderCart();
+        updateTodayCount();
+        await loadMenu();
+      } finally {
+        window.CgsLoader?.hide();
+      }
     })();
   </script>
 </body>

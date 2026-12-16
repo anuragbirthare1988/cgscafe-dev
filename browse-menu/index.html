@@ -63,11 +63,31 @@
                 <!-- Dependencies First -->
                 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
                 <script src="/js/environment.js"></script>
+                <script src="/js/cgs-loader.js"></script>
                 
                 <!-- Global Scripts (Load these before admin.js so they are ready) -->
                 <script src="/js/custom.js"></script>
                 <script src="/js/components.js"></script> <!-- Updates the UI -->
                 <script src="/js/animations.js"></script>
+                <script>
+                        (function () {
+                                let released = false;
+                                const hideLoader = () => {
+                                        if (released) return;
+                                        released = true;
+                                        window.CgsLoader?.hide(true);
+                                };
+
+                                const showLoader = () => window.CgsLoader?.show("Loading menu...");
+                                showLoader();
+                                if (document.readyState === "loading") {
+                                        document.addEventListener("DOMContentLoaded", showLoader, { once: true });
+                                }
+
+                                window.addEventListener("cgs:menu-rendered", hideLoader, { once: true });
+                                setTimeout(hideLoader, 3000);
+                        })();
+                </script>
         </head>
         <body>
         <!-- Header Section -->
@@ -189,17 +209,26 @@
                                         
                                         // Fetch the structured menu directly from the normalized tables using our shared helper
                                         const dbData = await window.fetchMasterMenuFromDatabase();
+
+                                        const isCategoryPosOnly = (cat) =>
+                                                Boolean(cat?.isPosOnly ?? cat?.posOnly ?? cat?.is_pos_only);
+                                        const isItemPosOnly = (item) =>
+                                                Boolean(item?.isPosOnly ?? item?.posOnly ?? item?.is_pos_only);
                                         
-                                        // Filter out hidden categories, hidden items, AND categories with 0 visible items left
+                                        // Filter out hidden/POS-only categories, hidden/POS-only items, AND categories with 0 visible items left
                                         globalCategories = (dbData.categories || [])
                                         .filter(cat => {
-                                                if (cat.hidden === true) return false;
-                                                const visibleItems = (cat.items || []).filter(item => item.hidden !== true);
+                                                if (cat.hidden === true || isCategoryPosOnly(cat)) return false;
+                                                const visibleItems = (cat.items || []).filter(
+                                                        item => item.hidden !== true && !isItemPosOnly(item)
+                                                );
                                                 return visibleItems.length > 0; // Drops the category if all its children are hidden
                                         })
                                         .map(cat => ({
                                                 ...cat,
-                                                items: (cat.items || []).filter(item => item.hidden !== true)
+                                                items: (cat.items || []).filter(
+                                                        item => item.hidden !== true && !isItemPosOnly(item)
+                                                )
                                         }));
 
                                         renderCategories(globalCategories); 
@@ -271,4 +300,3 @@
                 </script>
         </body>
 </html>
-

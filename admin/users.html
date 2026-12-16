@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/js/environment.js"></script>
+  <script src="/js/cgs-loader.js"></script>
   <script src="/admin/session.js"></script>
   <script src="/admin/rbac.js"></script>
   <script src="/admin/nav.js" defer></script>
@@ -1203,23 +1204,28 @@
 
     async function loadStaffProfiles() {
       const client = getClient();
-      const { data, error } = await client
-        .from("staff_profiles")
-        .select("*")
-        .order("created_at", { ascending: true });
+      window.CgsLoader?.show("Loading staff profiles...");
+      try {
+        const { data, error } = await client
+          .from("staff_profiles")
+          .select("*")
+          .order("created_at", { ascending: true });
 
-      if (error) {
-        showErrorDialog(
-          "Failed to Load Staff Profiles",
-          error.message || "Could not load staff_profiles from database.",
-          error,
-          "error"
-        );
-        return;
+        if (error) {
+          showErrorDialog(
+            "Failed to Load Staff Profiles",
+            error.message || "Could not load staff_profiles from database.",
+            error,
+            "error"
+          );
+          return;
+        }
+
+        allStaffProfiles = data || [];
+        renderStaffList();
+      } finally {
+        window.CgsLoader?.hide();
       }
-
-      allStaffProfiles = data || [];
-      renderStaffList();
     }
 
     window.openEditRoleModal = function openEditRoleModal(userId) {
@@ -1300,6 +1306,7 @@
 
       const saveBtn = document.getElementById("btnSaveEditRole");
       saveBtn.disabled = true;
+      window.CgsLoader?.show("Saving staff access...");
 
       try {
         const client = getClient();
@@ -1339,6 +1346,7 @@
       } catch (err) {
         showErrorDialog("Failed to Update Staff Access", err.message, err.rawDetails || err, "error");
       } finally {
+        window.CgsLoader?.hide();
         saveBtn.disabled = false;
       }
     });
@@ -1352,6 +1360,7 @@
         showErrorDialog("Action Not Allowed", "You cannot deactivate your own active account.", null, "warning");
         return;
       }
+      window.CgsLoader?.show(nextActive ? "Activating account..." : "Deactivating account...");
       try {
         const client = getClient();
         const { error } = await client
@@ -1369,6 +1378,8 @@
         await loadStaffProfiles();
       } catch (err) {
         showErrorDialog("Failed to Update Account Status", err.message, err.rawDetails || err, "error");
+      } finally {
+        window.CgsLoader?.hide();
       }
     };
 
@@ -1389,6 +1400,7 @@
       );
       if (!confirmed) return;
 
+      window.CgsLoader?.show("Deleting staff account...");
       try {
         await invokeAdminFunction({
           action: "delete",
@@ -1398,6 +1410,8 @@
         await loadStaffProfiles();
       } catch (err) {
         showErrorDialog("User Deletion Failed", err.message, err.rawDetails || err, "error");
+      } finally {
+        window.CgsLoader?.hide();
       }
     };
 
@@ -1459,6 +1473,7 @@
 
       const submitBtn = document.getElementById("btnSendInvite");
       submitBtn.disabled = true;
+      window.CgsLoader?.show("Provisioning staff account...");
 
       try {
         const result = await invokeAdminFunction({
@@ -1495,6 +1510,7 @@
       } catch (err) {
         showErrorDialog("Onboarding Failed", err.message, err.rawDetails || err, "error");
       } finally {
+        window.CgsLoader?.hide();
         submitBtn.disabled = false;
       }
     });
@@ -1539,7 +1555,14 @@
       await loadStaffProfiles();
     }
 
-    initUsersPage();
+    (async function () {
+      window.CgsLoader?.show("Loading staff access...");
+      try {
+        await initUsersPage();
+      } finally {
+        window.CgsLoader?.hide();
+      }
+    })();
   </script>
 </body>
 </html>

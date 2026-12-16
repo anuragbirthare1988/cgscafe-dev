@@ -228,6 +228,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/js/environment.js"></script>
+  <script src="/js/cgs-loader.js"></script>
   <script src="/admin/session.js"></script>
   <script src="/admin/nav.js" defer></script>
   <script src="/authorization/auth-guard.js"></script>
@@ -372,11 +373,12 @@
     }
 
     async function initPage() {
-      if (typeof requireLogin === "function") {
-        const ok = await requireLogin();
-        if (!ok) return;
-      }
+      window.CgsLoader?.show("Loading print menu layout...");
       try {
+        if (typeof requireLogin === "function") {
+          const ok = await requireLogin();
+          if (!ok) return;
+        }
         await loadStructureFromSupabase();
         await loadAppSettings();
         DELETED_CATEGORY_IDS = [];
@@ -389,12 +391,14 @@
       } catch (err) {
         console.error(err);
         showCgsDialog("Load Failed", err.message || "Could not load print menu layout.");
+      } finally {
+        window.CgsLoader?.hide();
       }
     }
 
     async function triggerRollbackWorkflow() {
       const ok = await showCgsDialog("Discard Changes", "Discard all unsaved layout changes and reload?", true);
-      if (ok) initPage();
+      if (ok) await initPage();
     }
 
     async function handleSignOutRequest() {
@@ -711,8 +715,8 @@
                   <span class="switch-rail"><span class="switch-indicator"></span></span>
                 </label>
               </label>
-              <label class="header-flag-group" title="Show/Hide Section">
-                <span class="header-flag-label">Active</span>
+              <label class="header-flag-group" title="Show on Print Menu: Display this section on the print menu (Keeping it off hides from print)">
+                <span class="header-flag-label">On Print Menu</span>
                 <label class="switch-wrapper">
                   <input type="checkbox" class="switch-input" ${!block.hidden ? "checked" : ""} onchange="toggleCategoryVisibilityMask(${blockIndex}, event)" />
                   <span class="switch-rail"><span class="switch-indicator"></span></span>
@@ -790,10 +794,10 @@
     async function commitStructureToServer() {
       const overlay = document.getElementById("publish-overlay");
       const saveBtn = document.getElementById("save-btn");
+      saveBtn.disabled = true;
+      overlay.style.display = "flex";
+      window.CgsLoader?.show("Publishing menu layout...");
       try {
-        saveBtn.disabled = true;
-        overlay.style.display = "flex";
-
         const settingsRows = [
           { setting_key: "show_prices", value: !!APP_SETTINGS.show_prices, updated_at: new Date().toISOString() },
           { setting_key: "show_quantities", value: !!APP_SETTINGS.show_quantities, updated_at: new Date().toISOString() }
@@ -893,13 +897,16 @@
         setPendingChanges(false);
         renderPanel();
         overlay.style.display = "none";
+        window.CgsLoader?.hide();
         await showCgsDialog("Published", "Print-menu layout and flags saved to Supabase.");
       } catch (err) {
         console.error(err);
         overlay.style.display = "none";
+        window.CgsLoader?.hide();
         showCgsDialog("Publish Failed", err.message || "Could not publish layout.");
       } finally {
         overlay.style.display = "none";
+        window.CgsLoader?.hide();
         setPendingChanges(HAS_UNSAVED);
       }
     }

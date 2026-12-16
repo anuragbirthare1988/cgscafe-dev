@@ -92,11 +92,30 @@
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/js/environment.js"></script>
+  <script src="/js/cgs-loader.js"></script>
   <script src="/admin/nav.js" defer></script> <!-- Common nav: only renders for a signed-in staff member -->
   <script>
     let ACTIVE_CANVAS = 'beverages';
     let MASTER_DATABASE = { categories: [] };
     let DISPLAY_SETTINGS = { showPrices: true, showQuantities: true };
+
+    const isCategoryHidden = cat => cat?.hidden === true || Boolean(cat?.is_hidden);
+    const isItemHidden = item => item?.hidden === true || Boolean(item?.is_hidden);
+    const isCategoryPosOnly = cat => Boolean(cat?.isPosOnly ?? cat?.posOnly ?? cat?.is_pos_only);
+    const isItemPosOnly = item => Boolean(item?.isPosOnly ?? item?.posOnly ?? item?.is_pos_only);
+
+    function filterCategoriesLikeBrowseMenu(categories, originType = null) {
+      return (categories || [])
+        .filter(cat => {
+          if (originType && cat.originType !== originType) return false;
+          if (isCategoryHidden(cat) || isCategoryPosOnly(cat)) return false;
+          return (cat.items || []).some(item => !isItemHidden(item) && !isItemPosOnly(item));
+        })
+        .map(cat => ({
+          ...cat,
+          items: (cat.items || []).filter(item => !isItemHidden(item) && !isItemPosOnly(item))
+        }));
+    }
 
     function setStaffControlsVisibility(isLoggedIn) {
       const authenticated = Boolean(isLoggedIn);
@@ -107,21 +126,27 @@
 
     async function syncAuthStateForMenuControls() {
       try {
-        if (!window.supabaseClient || !supabaseClient.auth) {
-          setStaffControlsVisibility(false);
-          return;
-        }
+        if (!window.supabaseClient?.auth) return setStaffControlsVisibility(false);
         const { data: { session }, error } = await supabaseClient.auth.getSession();
         if (error) throw error;
-        setStaffControlsVisibility(Boolean(session && session.user));
-
+        setStaffControlsVisibility(Boolean(session?.user));
         supabaseClient.auth.onAuthStateChange((_event, nextSession) => {
-          setStaffControlsVisibility(Boolean(nextSession && nextSession.user));
+          setStaffControlsVisibility(Boolean(nextSession?.user));
         });
       } catch (err) {
         console.warn('Auth session check skipped for generic view:', err);
         setStaffControlsVisibility(false);
       }
+    }
+
+    function parseSettingBoolean(raw, fallback = true) {
+      if (raw === undefined || raw === null) return fallback;
+      if (typeof raw === 'boolean') return raw;
+      if (typeof raw === 'number') return raw !== 0;
+      const val = String(raw).trim().toLowerCase();
+      if (['false', '0', 'off', 'no'].includes(val)) return false;
+      if (['true', '1', 'on', 'yes'].includes(val)) return true;
+      return fallback;
     }
 
     async function loadDisplaySettingsMaster() {
@@ -132,89 +157,69 @@
           .in('setting_key', ['show_prices', 'show_quantities']);
         if (error) throw error;
         (data || []).forEach(row => {
-          const raw = row.value;
-          const isTrue = !(raw === false || raw === 'false' || raw === 0 || raw === '0' || raw === null);
-          if (row.setting_key === 'show_prices')     DISPLAY_SETTINGS.showPrices = isTrue;
-          if (row.setting_key === 'show_quantities') DISPLAY_SETTINGS.showQuantities = isTrue;
+          if (row.setting_key === 'show_prices') DISPLAY_SETTINGS.showPrices = parseSettingBoolean(row.value, DISPLAY_SETTINGS.showPrices);
+          if (row.setting_key === 'show_quantities') DISPLAY_SETTINGS.showQuantities = parseSettingBoolean(row.value, DISPLAY_SETTINGS.showQuantities);
         });
       } catch (err) {
         console.warn('Display settings fetch failed, using defaults:', err);
       }
     }
 
-    const CONNECTION_REGISTRY = {};
-
-    CONNECTION_REGISTRY["development"] = supabaseClient;
-    CONNECTION_REGISTRY["qa"] = supabaseClient;
-    CONNECTION_REGISTRY["production"] = supabaseClient;
+    const CONNECTION_REGISTRY = {
+      development: supabaseClient,
+      qa: supabaseClient,
+      production: supabaseClient
+    };
 
     window.addEventListener("load", async () => {
+      window.CgsLoader?.show("Syncing print menu...");
+      try {
         setStaffControlsVisibility(false);
         await syncAuthStateForMenuControls();
-        try {
-            await loadDisplaySettingsMaster();
-            MASTER_DATABASE = await loadMenuData();
-            console.log("MASTER_DATABASE:", MASTER_DATABASE);
-            generateProductionMenuLayout();
-        } catch (err) {
-            document.getElementById("print-canvas-render-target").innerText = "Menu Dynamic Synchronization Failed: " + err.message;
-        }
+        await loadDisplaySettingsMaster();
+        MASTER_DATABASE = await loadMenuData();
+        console.log("MASTER_DATABASE:", MASTER_DATABASE);
+        generateProductionMenuLayout();
+      } catch (err) {
+        document.getElementById("print-canvas-render-target").innerText = "Menu Dynamic Synchronization Failed: " + err.message;
+      } finally {
+        window.CgsLoader?.hide();
+      }
     });
 
     async function loadMenuData() {
-        const source = await getConfiguredDataSource();
-        console.log("Data Source:", source);
-        switch (source.type) {
-            case "supabase": {
-                const connection = createDataConnection(source);
-                return await loadMenuFromSupabase(connection);
-            }
-            case "github":
-                return await loadMenuFromGitHub(source.repository, source.branch);
-            case "local":
-                return await loadMenuFromLocalFile();
-            default:
-                throw new Error("Unsupported data source.");
-        }
+      const source = await getConfiguredDataSource();
+      console.log("Data Source:", source);
+      switch (source.type) {
+        case "supabase":
+          return await loadMenuFromSupabase(createDataConnection(source));
+        case "github":
+          return await loadMenuFromGitHub(source.repository, source.branch);
+        case "local":
+          return await loadMenuFromLocalFile();
+        default:
+          throw new Error("Unsupported data source.");
+      }
     }
 
     function createDataConnection(profile) {
-        const connection = CONNECTION_REGISTRY[profile.environment];
-        if (!connection) {
-            throw new Error(`No data connection registered for '${profile.environment}'.`);
-        }
-        return connection;
-    }
-    
-    async function getConfiguredDataSource() {
-        const hostname = window.location.hostname;
-        if (hostname === "localhost" || hostname === "127.0.0.1") {
-            return {
-                type: "supabase",
-                environment: "development"
-            };
-        }
-        if (hostname.includes("dev.cgscafe.in")) {
-            return {
-                type: "supabase",
-                environment: "development"
-            };
-        }
-        if (hostname.includes("qa")) {
-            return {
-                type: "supabase",
-                environment: "qa"
-            };
-        }
-        return {
-            type: "supabase",
-            environment: "production"
-        };
+      const connection = CONNECTION_REGISTRY[profile.environment];
+      if (!connection) throw new Error(`No data connection registered for '${profile.environment}'.`);
+      return connection;
     }
 
-    function roundUpPrintPrice(val) {
-      return Math.ceil(val / 5) * 5;
+    async function getConfiguredDataSource() {
+      const hostname = window.location.hostname;
+      if (hostname === "localhost" || hostname === "127.0.0.1" || hostname.includes("dev.cgscafe.in")) {
+        return { type: "supabase", environment: "development" };
+      }
+      if (hostname.includes("qa")) {
+        return { type: "supabase", environment: "qa" };
+      }
+      return { type: "supabase", environment: "production" };
     }
+
+    const roundUpPrintPrice = val => Math.ceil(val / 5) * 5;
 
     function resolvePrintItemPrice(item, globalMarginPct) {
       const totalCost = Number(item.total_cost ?? 0);
@@ -227,34 +232,62 @@
 
       const customMarginNum = Number(item.custom_margin ?? NaN);
       const hasCustom = Number.isFinite(customMarginNum) && customMarginNum > 0 && customMarginNum < 100;
+      const customPrice = (hasCustom && totalCost > 0) ? roundUpPrintPrice(totalCost / (1 - customMarginNum / 100)) : 0;
 
-      const customPrice = (hasCustom && totalCost > 0)
-        ? roundUpPrintPrice(totalCost / (1 - customMarginNum / 100))
-        : 0;
+      const winner = Math.max(Number.isFinite(basePrice) ? basePrice : 0, Number.isFinite(customPrice) ? customPrice : 0);
+      if (winner > 0) return winner;
 
-      const calculatedWinner = Math.max(
-        Number.isFinite(basePrice) ? basePrice : 0,
-        Number.isFinite(customPrice) ? customPrice : 0
-      );
+      const rawDisplay = item.display_price ?? item.price ?? 0;
+      const numericDisplay = Number(String(rawDisplay).replace(/[^0-9.]/g, ''));
+      if (Number.isFinite(numericDisplay) && numericDisplay > 0) return numericDisplay;
 
-      if (calculatedWinner > 0) return calculatedWinner;
+      const trimmedStr = String(rawDisplay ?? '').trim();
+      return trimmedStr && trimmedStr !== '0' ? trimmedStr : '';
+    }
 
-      const storedDisplay = Number(item.display_price ?? item.price ?? 0);
-      return Number.isFinite(storedDisplay) && storedDisplay > 0 ? storedDisplay : '';
+    function normalizeMenuItem(it, globalMargin) {
+      const resolved = resolvePrintItemPrice(it, globalMargin);
+      return {
+        ...it,
+        id: it.id,
+        name: it.name || '',
+        description: it.description || '',
+        qty: it.qty ? String(it.qty).trim() : '',
+        price: resolved !== '' ? String(resolved) : '',
+        featured: Boolean(it.featured ?? it.is_featured),
+        hidden: isItemHidden(it),
+        isPosOnly: isItemPosOnly(it)
+      };
+    }
+
+    function normalizeCategoryList(rawCats, itemsByCat, globalMargin) {
+      return (rawCats || []).map(c => {
+        const catId = String(c.id ?? '').trim().toLowerCase();
+        const mappedItems = Array.isArray(c.items)
+          ? c.items.map(it => normalizeMenuItem(it, globalMargin))
+          : (itemsByCat?.get(catId) || []);
+
+        return {
+          ...c,
+          id: c.id,
+          superCategory: c.superCategory || c.super_category || 'MENU',
+          subCategoryName: c.subCategoryName || c.sub_category_name || 'Section',
+          subCategoryDesc: c.subCategoryDesc || c.sub_category_desc || '',
+          originType: c.originType || c.origin_type || 'beverages',
+          tag: c.tag || '',
+          hidden: isCategoryHidden(c),
+          isPosOnly: isCategoryPosOnly(c),
+          items: mappedItems
+        };
+      });
     }
 
     async function loadMenuFromSupabase(client) {
       let globalMargin = null;
       try {
-        const { data: marginRow } = await client
-          .from('app_settings')
-          .select('base_margin')
-          .eq('id', 1)
-          .maybeSingle();
+        const { data: marginRow } = await client.from('app_settings').select('base_margin').eq('id', 1).maybeSingle();
         const parsed = Number(marginRow?.base_margin ?? NaN);
-        if (Number.isFinite(parsed) && parsed > 0 && parsed < 100) {
-          globalMargin = parsed;
-        }
+        if (Number.isFinite(parsed) && parsed > 0 && parsed < 100) globalMargin = parsed;
       } catch (_) {}
 
       const [{ data: cats, error: catErr }, { data: items, error: itemErr }] = await Promise.all([
@@ -268,33 +301,45 @@
       (items || []).forEach(it => {
         const catKey = String(it.category_id ?? '').trim().toLowerCase();
         if (!itemsByCat.has(catKey)) itemsByCat.set(catKey, []);
-        const resolved = resolvePrintItemPrice(it, globalMargin);
-        itemsByCat.get(catKey).push({
-          id: it.id,
-          name: it.name || '',
-          description: it.description || '',
-          qty: it.qty ? String(it.qty).trim() : '',
-          price: resolved ? String(resolved) : '',
-          featured: Boolean(it.is_featured),
-          hidden: Boolean(it.is_hidden)
-        });
+        itemsByCat.get(catKey).push(normalizeMenuItem(it, globalMargin));
       });
 
-      return {
-        categories: (cats || []).map(c => ({
-          id: c.id,
-          superCategory: c.super_category || 'MENU',
-          subCategoryName: c.sub_category_name || 'Section',
-          subCategoryDesc: c.sub_category_desc || '',
-          originType: c.origin_type || 'beverages',
-          tag: c.tag || '',
-          hidden: Boolean(c.is_hidden),
-          isPosOnly: Boolean(c.is_pos_only),
-          items: itemsByCat.get(String(c.id ?? '').trim().toLowerCase()) || []
-        }))
-      };
+      const directResult = { categories: normalizeCategoryList(cats, itemsByCat, globalMargin) };
+
+      if (typeof window.fetchMasterMenuFromDatabase === 'function') {
+        try {
+          const sharedData = await window.fetchMasterMenuFromDatabase();
+          if (sharedData && Array.isArray(sharedData.categories)) {
+            const directPriceMap = new Map();
+            directResult.categories.forEach(c => {
+              (c.items || []).forEach(it => {
+                if (it.id !== undefined && it.id !== null) {
+                  directPriceMap.set(String(it.id).trim().toLowerCase(), it.price);
+                }
+              });
+            });
+
+            const mergedCategories = normalizeCategoryList(sharedData.categories, null, globalMargin).map(c => ({
+              ...c,
+              items: (c.items || []).map(it => {
+                const fallbackPrice = directPriceMap.get(String(it.id ?? '').trim().toLowerCase()) || '';
+                return {
+                  ...it,
+                  price: it.price || fallbackPrice
+                };
+              })
+            }));
+
+            return { categories: mergedCategories };
+          }
+        } catch (sharedErr) {
+          console.warn('Shared loader failed, using direct Supabase menu data:', sharedErr);
+        }
+      }
+
+      return directResult;
     }
-    
+
     function switchCanvasTab(canvasKey) {
       ACTIVE_CANVAS = canvasKey;
       document.getElementById("tab-bev").classList.toggle("active", canvasKey === 'beverages');
@@ -302,33 +347,35 @@
       generateProductionMenuLayout();
     }
 
+    function formatItemMetricsLine(item) {
+      const hasQty = DISPLAY_SETTINGS.showQuantities && item.qty && String(item.qty).trim() !== "";
+      const rawPrice = item.price !== undefined && item.price !== null ? String(item.price).trim() : "";
+      const hasPrice = DISPLAY_SETTINGS.showPrices && rawPrice !== "" && rawPrice !== "0";
+      const qtyPart = hasQty ? String(item.qty).trim() : "";
+      const pricePart = hasPrice ? rawPrice : "";
+      return (qtyPart && pricePart) ? `${qtyPart} · ${pricePart}` : `${qtyPart}${pricePart}`;
+    }
+
     function generateProductionMenuLayout() {
       const target = document.getElementById("print-canvas-render-target");
       target.innerHTML = "";
 
-      const activeDataSet = (MASTER_DATABASE.categories || []).filter(cat => {
-        return cat.originType === ACTIVE_CANVAS && !cat.hidden && !cat.isPosOnly;
-      });
-
+      const activeDataSet = filterCategoriesLikeBrowseMenu(MASTER_DATABASE.categories, ACTIVE_CANVAS);
       if (activeDataSet.length === 0) {
         target.innerHTML = `<div style="text-align:center; padding: 40px; color: var(--text-muted); font-family: 'Oswald'; letter-spacing: 2px;">NO ITEMS PRESENT IN THIS VIEW SELECTION</div>`;
         return;
       }
 
       let pageCount = 1;
-
-      let conceptHTML = "";
-      if (ACTIVE_CANVAS === 'beverages') {
-        conceptHTML = `
+      const conceptHTML = ACTIVE_CANVAS === 'beverages'
+        ? `
           <p>Welcome to <span class="highlight-white">Coffee, Grill & Shots</span>—a custom-engineered culinary sanctuary explicitly curated to <span class="highlight-white">Jumpstart Your Mood</span>.</p>
           <p>Every element on our beverage canvas, from the intense micro-froth of our hand-whipped frappes to the vibrant clarity of our cold-pressed flavor drops, has been precision-designed to elevate your day. No distractions, no noise. Just pure vegetarian craftsmanship designed to clear your mind.</p>
-        `;
-      } else {
-        conceptHTML = `
+        `
+        : `
           <p>Welcome to <span class="highlight-white">Coffee, Grill & Shots</span>—a custom culinary sanctuary explicitly curated to <span class="highlight-white">Elevate Your Cravings</span>.</p>
           <p>Every element on our savory canvas, from the crisp, golden crusts of our slow-pressed melts to the richness of our skillet crafts, has been precision-built to complement your pour. Just pure vegetarian craftsmanship to anchor your conversations.</p>
         `;
-      }
 
       const conceptPage = document.createElement("div");
       conceptPage.className = "a5-landscape-sheet";
@@ -339,9 +386,7 @@
         <div class="menu-page-content-pane">
           <div class="concept-wrapper">
             <h2 class="concept-title">OUR CONCEPT</h2>
-            <div class="concept-body-text">
-              ${conceptHTML}
-            </div>
+            <div class="concept-body-text">${conceptHTML}</div>
           </div>
         </div>
         <div class="footer-stamp-line"><span></span><span>${pageCount}</span></div>
@@ -349,29 +394,30 @@
       target.appendChild(conceptPage);
       pageCount++;
 
-      const MAXIMUM_PAGE_BUG_HEIGHT = 440; 
+      const MAXIMUM_PAGE_BUG_HEIGHT = 440;
       let currentAllocatedHeight = 0;
       let pageFrameElement = null;
       let contentPaneWindow = null;
       let previousSuperCategory = "";
 
       activeDataSet.forEach(subCatGroup => {
-        if (subCatGroup.hidden || subCatGroup.isPosOnly) return;
+        if (isCategoryHidden(subCatGroup) || isCategoryPosOnly(subCatGroup)) return;
 
-        const visibleItems = (subCatGroup.items || []).filter(i => !i.hidden);
+        const visibleItems = (subCatGroup.items || []).filter(i => !isItemHidden(i) && !isItemPosOnly(i));
         if (visibleItems.length === 0) return;
 
-        let costHeaderBlock = 54;
+        const costHeaderBlock = 54;
         const columnsHeightTracker = [0, 0, 0];
-        
+
         visibleItems.forEach((item, index) => {
-          const textLengthScore = (item.description || "").trim().length + (item.price || "").length + 12;
+          const metricsPreview = formatItemMetricsLine(item);
+          const textLengthScore = (item.description || "").trim().length + metricsPreview.length + 12;
           const overflowLineMultiplier = Math.max(0, Math.ceil(textLengthScore / 32) - 1);
           columnsHeightTracker[index % 3] += (26 + (overflowLineMultiplier * 18));
         });
-        
+
         const totalCalculatedBlockFootprint = costHeaderBlock + Math.max(...columnsHeightTracker) + 36;
-        let targetCategoryChangeBreak = (previousSuperCategory !== "" && previousSuperCategory !== subCatGroup.superCategory);
+        const targetCategoryChangeBreak = previousSuperCategory !== "" && previousSuperCategory !== subCatGroup.superCategory;
 
         if (!pageFrameElement || (currentAllocatedHeight + totalCalculatedBlockFootprint > MAXIMUM_PAGE_BUG_HEIGHT) || targetCategoryChangeBreak) {
           pageFrameElement = buildPageStructuralShell(pageCount, subCatGroup.superCategory, subCatGroup.tag || "");
@@ -397,23 +443,12 @@
           const itemCol = document.createElement("div");
           itemCol.className = "product-column-row";
           const recommendMarker = item.featured ? `<span class="star-marker">✦</span>` : "";
-          
+
           let cleanDescription = (item.description || "").trim();
-          if (cleanDescription.endsWith('.')) { cleanDescription = cleanDescription.slice(0, -1); }
+          if (cleanDescription.endsWith('.')) cleanDescription = cleanDescription.slice(0, -1);
 
-          const showP = DISPLAY_SETTINGS.showPrices;
-          const showQ = DISPLAY_SETTINGS.showQuantities;
-          const hasQty   = item.qty && item.qty.trim() !== "";
-          const hasPrice = item.price && String(item.price).trim() !== "";
-          const qtyPart   = (showQ && hasQty) ? item.qty.trim() : "";
-          const pricePart = (showP && hasPrice) ? item.price : "";
-          let metricsLine = "";
-          if (qtyPart && pricePart) metricsLine = `${qtyPart} · ${pricePart}`;
-          else                      metricsLine = `${qtyPart}${pricePart}`;
-
-          const descWithSeparator = (cleanDescription && metricsLine)
-            ? `${cleanDescription} · `
-            : cleanDescription;
+          const metricsLine = formatItemMetricsLine(item);
+          const descWithSeparator = (cleanDescription && metricsLine) ? `${cleanDescription} · ` : cleanDescription;
 
           itemCol.innerHTML = `
             <div class="product-title-row">
@@ -437,11 +472,9 @@
     function buildPageStructuralShell(pageIndex, mainTitleText, tagSubtitleText) {
       const frame = document.createElement("div");
       frame.className = "a5-landscape-sheet";
-      
-      let formattedSubtitle = "";
-      if (tagSubtitleText) {
-         formattedSubtitle = `<span class="sidebar-subtitle">(${tagSubtitleText.replace(/^\(|\)$/g, '')})</span>`;
-      }
+      const formattedSubtitle = tagSubtitleText
+        ? `<span class="sidebar-subtitle">(${tagSubtitleText.replace(/^\(|\)$/g, '')})</span>`
+        : "";
 
       frame.innerHTML = `
         <div class="vertical-sidebar-banner">

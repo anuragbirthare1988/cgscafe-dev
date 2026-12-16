@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/css/theme.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/js/environment.js"></script>
+  <script src="/js/cgs-loader.js"></script>
   <script src="/admin/session.js"></script>
   <script src="/admin/rbac.js"></script>
   <script src="/admin/nav.js" defer></script>
@@ -1051,6 +1052,51 @@
   </div>
 
   <script>
+    (function () {
+      const triggerShow = () => window.CgsLoader?.show("Loading COGS matrix...");
+      triggerShow();
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", triggerShow, { once: true });
+      }
+
+      const container = document.getElementById("recipeContainer");
+      let hidden = false;
+
+      const hideLoader = () => {
+        if (hidden) return;
+        hidden = true;
+        observer?.disconnect();
+        window.CgsLoader?.hide(true);
+      };
+
+      const hasRenderedContent = () => {
+        if (!container) return false;
+        const text = (container.textContent || "").trim();
+        return container.children.length > 0 || text.length > 0;
+      };
+
+      if (hasRenderedContent()) {
+        hideLoader();
+      }
+
+      const observer = container
+        ? new MutationObserver(() => {
+            if (hasRenderedContent()) {
+              hideLoader();
+            }
+          })
+        : null;
+
+      if (observer && container) {
+        observer.observe(container, { childList: true, subtree: true, characterData: true });
+      }
+
+      window.addEventListener("cgs:recipes-rendered", hideLoader, { once: true });
+
+      // Fallback so it never hangs indefinitely if render finishes silently or errors
+      setTimeout(hideLoader, 6000);
+    })();
+
     function attachModalDirtyGuard({ modalId, saveBtnId, getSnapshot }) {
       const modalEl = document.getElementById(modalId);
       const saveBtn = document.getElementById(saveBtnId);

@@ -15,6 +15,7 @@
     <!-- Dependencies First -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
     <script src="/js/environment.js"></script>
+    <script src="/js/cgs-loader.js"></script>
 
     <!-- Admin-Specific Logic -->
     <script src="module.js"></script>
@@ -206,11 +207,12 @@
         let initialValues = {};
 
         async function loadSettings() {
-            if (typeof requireLogin === 'function') {
-                const ok = await requireLogin();
-                if (!ok) return;
-            }
+            window.CgsLoader?.show("Loading site settings...");
             try {
+                if (typeof requireLogin === 'function') {
+                    const ok = await requireLogin();
+                    if (!ok) return;
+                }
                 const { data, error } = await supabaseClient.from('site_settings').select('*');
                 if (error) throw error;
 
@@ -235,6 +237,8 @@
                 }
             } catch (err) {
                 console.error("Error loading settings:", err);
+            } finally {
+                window.CgsLoader?.hide();
             }
         }
 
@@ -273,41 +277,50 @@
             e.preventDefault();
             if (!confirm("Are you sure you want to update these settings?")) return;
 
-            const fields = [
-                'addr_line1',
-                'addr_line2',
-                'addr_line3',
-                'state',
-                'zip',
-                'phone',
-                'timings',
-                'short_address',
-                'landmark',
-                'maps_url',
-                'whatsapp_number',
-                'whatsapp_message'
-            ];
+            submitBtn.disabled = true;
+            window.CgsLoader?.show("Saving settings...");
+            try {
+                const fields = [
+                    'addr_line1',
+                    'addr_line2',
+                    'addr_line3',
+                    'state',
+                    'zip',
+                    'phone',
+                    'timings',
+                    'short_address',
+                    'landmark',
+                    'maps_url',
+                    'whatsapp_number',
+                    'whatsapp_message'
+                ];
 
-            for (const key of fields) {
-                const el = document.getElementById(key);
-                if (el) {
-                    let valueToSave = el.value;
+                for (const key of fields) {
+                    const el = document.getElementById(key);
+                    if (el) {
+                        let valueToSave = el.value;
 
-                    if (key === 'phone' || key === 'whatsapp_number') {
-                        let digits = el.value.replace(/\D/g, '');
-                        valueToSave = `+91-${digits}`;
+                        if (key === 'phone' || key === 'whatsapp_number') {
+                            let digits = el.value.replace(/\D/g, '');
+                            valueToSave = `+91-${digits}`;
+                        }
+
+                        await supabaseClient
+                            .from('site_settings')
+                            .upsert({ key: key, value: valueToSave }, { onConflict: 'key' });
                     }
-
-                    await supabaseClient
-                        .from('site_settings')
-                        .upsert({ key: key, value: valueToSave }, { onConflict: 'key' });
                 }
+                alert("Settings updated successfully!");
+                location.reload();
+            } finally {
+                window.CgsLoader?.hide();
+                validateForm();
             }
-            alert("Settings updated successfully!");
-            location.reload();
         };
 
-        window.onload = loadSettings;
+        window.addEventListener("DOMContentLoaded", () => {
+            loadSettings();
+        });
     </script>
 </body>
 </html>

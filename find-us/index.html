@@ -62,11 +62,31 @@
         <!-- Dependencies First -->
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
         <script src="/js/environment.js"></script>
+        <script src="/js/cgs-loader.js"></script>
         
         <!-- Global Scripts -->
         <script src="/js/components.js"></script>
         <script src="/js/custom.js"></script>
         <script src="/js/animations.js"></script>
+        <script>
+                (function () {
+                        let released = false;
+                        const hideLoader = () => {
+                                if (released) return;
+                                released = true;
+                                window.CgsLoader?.hide(true);
+                        };
+
+                        const showLoader = () => window.CgsLoader?.show("Loading menu...");
+                        showLoader();
+                        if (document.readyState === "loading") {
+                                document.addEventListener("DOMContentLoaded", showLoader, { once: true });
+                        }
+
+                        window.addEventListener("cgs:menu-rendered", hideLoader, { once: true });
+                        setTimeout(hideLoader, 3000);
+                })();
+        </script>
     </head>
     <body>
         <!-- Header Section -->
