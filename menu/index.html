@@ -2,99 +2,126 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>LIVE MENU MASTER</title>
+  <title>CGS CAFE — PRINT MENU</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-dark-color: #1b1512;
-      --bg-card-color: #221b18;
-      --bg-sidebar-color: #2a221e;
-      --accent-gold: #c5a880;
-      --text-main: #f0e8dc;
-      --text-muted: #b3a391;
-      --text-darker: #8c7b68;
-      --border-color: #3a2f29;
+      --paper: #f8f4ed;
+      --paper-tint: #f2ece2;
+      --ink: #1f1917;
+      --ink-soft: #5c5149;
+      --gold: #a4783a;
+      --rule: rgba(31, 25, 23, 0.2);
+      --rule-light: rgba(31, 25, 23, 0.09);
+      --desk: #1b1412;
     }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background-color: #241d1a; color: var(--text-main); font-family: 'Plus Jakarta Sans', sans-serif; -webkit-font-smoothing: antialiased; }
-    
-    .top-menu-selector-hub { background-color: #2f2723; border-bottom: 2px solid var(--border-color); padding: 15px 30px; position: sticky; top: var(--cgs-nav-h, 0px); z-index: 9999; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-    .brand-logo-txt { font-family: 'Oswald', sans-serif; font-size: 22px; letter-spacing: 2px; color: var(--accent-gold); text-transform: uppercase; }
-    .nav-toggle-cluster { display: flex; background: #1b1512; padding: 4px; border-radius: 4px; border: 1px solid var(--border-color); }
-    .toggle-view-btn { background: none; border: none; color: var(--text-muted); font-family: 'Oswald', sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; padding: 8px 24px; cursor: pointer; transition: all 0.3s; }
-    .toggle-view-btn.active { background-color: var(--accent-gold); color: var(--bg-dark-color); }
-    .btn-print-action { background-color: var(--accent-gold); color: var(--bg-dark-color); border: none; padding: 10px 28px; font-family: 'Oswald', sans-serif; font-size: 13px; font-weight: 600; text-transform: uppercase; cursor: pointer; }
-    
-    .canvas-container { width: 100%; max-width: 1400px; margin: 40px auto; display: flex; flex-direction: column; align-items: center; }
-    .a5-landscape-sheet { width: 210mm; height: 148mm; background-color: var(--bg-card-color); border: 1px solid var(--border-color); position: relative; display: flex; flex-direction: row; padding: 14mm 8mm 14mm 0mm; margin-bottom: 35px; box-shadow: 0 25px 60px rgba(0,0,0,0.8); overflow: hidden; }
-    
-    .vertical-sidebar-banner { width: 14mm; background-color: var(--bg-sidebar-color); border-right: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; flex-shrink: 0; height: 100%; }
-    .sidebar-text-wrap { display: flex; align-items: baseline; justify-content: center; gap: 12px; transform: rotate(-90deg); white-space: nowrap; max-width: 120mm; }
-    .sidebar-main-title { font-family: 'Oswald', sans-serif; font-size: 16px; font-weight: 500; color: var(--accent-gold); letter-spacing: 6px; text-transform: uppercase; }
-    .sidebar-subtitle { font-family: 'Oswald', sans-serif; font-size: 12px; font-weight: 400; color: var(--text-darker); letter-spacing: 3.5px; text-transform: uppercase; }
-    
-    .menu-page-content-pane { flex: 1; height: 120mm; display: flex; flex-direction: column; padding-left: 8mm; position: relative; }
-    .concept-wrapper { display: flex; flex-direction: column; justify-content: flex-start; height: 100%; padding-top: 10mm; padding-right: 15mm; padding-left: 5mm; }
-    .concept-title { font-family: 'Oswald', sans-serif; font-size: 26px; font-weight: 500; letter-spacing: 5px; color: var(--accent-gold); text-transform: uppercase; margin-bottom: 24px; }
-    .concept-body-text { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12.5px; color: #b0a698; line-height: 1.8; font-weight: 400; }
-    .concept-body-text p { margin-bottom: 18px; }
-    .highlight-white { color: #fcfaf7; font-weight: 500; }
-    
-    .section-horizontal-band { width: 100%; margin-bottom: 34px; display: flex; flex-direction: column; }
-    .section-header-title { margin-bottom: 14px; border-bottom: 1px solid rgba(197, 168, 128, 0.08); padding-bottom: 6px; }
-    .section-header-title h3 { font-family: 'Oswald', sans-serif; font-size: 15px; font-weight: 500; letter-spacing: 3px; color: var(--accent-gold); text-transform: uppercase; }
-    .section-header-desc { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; color: #bcae9c; line-height: 1.45; margin-top: 4px; }
-    
-    .products-masonry-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 24px; width: 100%; }
-    .product-column-row { display: flex; flex-direction: column; overflow: hidden; }
-    .product-title-row { display: flex; align-items: center; margin-bottom: 4px; width: 100%; gap: 6px; }
-    .product-title-text { font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 13px; color: var(--text-main); letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
-    .star-marker { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 10px; color: var(--accent-gold); flex-shrink: 0; line-height: 1; }
-    
-    .product-desc-text { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; color: var(--text-muted); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; }
-    .embedded-metric-group { color: var(--text-muted); font-size: 11px; font-weight: 400; font-family: 'Plus Jakarta Sans', sans-serif; white-space: nowrap; display: inline-block; }
-    
 
-    .menu-cover-sheet {
-      background: linear-gradient(145deg, #1b1512 0%, #261e1a 55%, #1c1613 100%);
-      border: 1px solid var(--border-color);
-      padding: 0 !important;
-      display: flex;
-      flex-direction: row;
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background-color: var(--desk);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
-    .cover-inner-frame {
-      flex: 1;
-      margin: 7mm;
-      border: 1px solid rgba(197, 168, 128, 0.18);
+
+    .top-menu-selector-hub {
+      background-color: var(--desk);
+      color: var(--paper);
+      border-bottom: 1px solid rgba(164, 120, 58, 0.35);
+      padding: 14px 28px;
+      position: sticky;
+      top: var(--cgs-nav-h, 0px);
+      z-index: 9999;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .brand-logo-txt {
+      font-family: 'Oswald', sans-serif;
+      font-size: 20px;
+      letter-spacing: 2px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+    .nav-toggle-cluster {
+      display: flex;
+      background: #2a221e;
+      padding: 4px;
+      border-radius: 4px;
+      border: 1px solid rgba(164, 120, 58, 0.25);
+    }
+    .toggle-view-btn {
+      background: none;
+      border: none;
+      color: #d6c8b6;
+      font-family: 'Oswald', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+      padding: 8px 20px;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+    .toggle-view-btn.active {
+      background-color: var(--gold);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .canvas-container {
+      width: 100%;
+      max-width: 960px;
+      margin: 36px auto 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 32px;
+    }
+
+    /* Indian A4 Portrait: 210mm x 297mm */
+    .a4-portrait-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background-color: var(--paper);
+      color: var(--ink);
+      padding: 16mm 16mm 15mm;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 7mm 14mm;
       position: relative;
+    }
+
+    /* Cover */
+    .cover-inner-frame {
+      flex: 1;
+      border: 1px solid var(--rule);
+      padding: 18mm 16mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(180deg, var(--paper) 0%, var(--paper-tint) 100%);
     }
     .cover-top-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-    }
-    .cover-kicker {
       font-family: 'Oswald', sans-serif;
-      font-size: 11px;
-      letter-spacing: 5px;
-      text-transform: uppercase;
-      color: var(--text-muted);
-    }
-    .cover-edition-tag {
-      font-family: 'Oswald', sans-serif;
-      font-size: 10.5px;
+      font-size: 12px;
       letter-spacing: 3px;
       text-transform: uppercase;
-      color: var(--accent-gold);
-      border: 1px solid rgba(197, 168, 128, 0.35);
-      padding: 3px 9px;
+      color: var(--ink-soft);
+    }
+    .cover-edition-tag {
+      color: var(--gold);
+      border: 1px solid rgba(164, 120, 58, 0.45);
+      padding: 4px 10px;
       border-radius: 2px;
     }
     .cover-center {
@@ -102,110 +129,315 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0;
-      margin: 3mm 0;
+      gap: 18px;
     }
     .cover-logo {
-      height: 112px;
-      width: auto;
-      max-width: 320px;
-      object-fit: contain;
-      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.55));
-      margin-bottom: 7mm;
-    }
-    .cover-hero-band {
-      width: 100%;
-      max-width: 162mm;
-      padding: 3mm 6mm;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+      width: 148px;
+      height: 148px;
+      object-fit: cover;
+      border-radius: 50%;
+      background-color: #2b2927;
+      border: 1.5px solid rgba(164, 120, 58, 0.55);
+      box-shadow: 0 12px 28px rgba(31, 25, 23, 0.16);
     }
     .cover-book-title {
       font-family: 'Oswald', sans-serif;
-      font-size: 42px;
+      font-size: 46px;
       font-weight: 600;
-      letter-spacing: 8px;
+      letter-spacing: 6px;
       text-transform: uppercase;
-      color: var(--accent-gold);
-      line-height: 1.15;
+      color: var(--ink);
+      line-height: 1.1;
     }
     .cover-book-subtitle {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 12px;
-      letter-spacing: 2.3px;
+      font-size: 11.5px;
+      letter-spacing: 0.85px;
       text-transform: uppercase;
-      color: var(--text-muted);
-      max-width: 148mm;
+      color: var(--ink-soft);
+      max-width: 100%;
       line-height: 1.65;
-      margin-top: 9.5mm;
+      white-space: nowrap;
     }
     .cover-footer {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      border-top: 1px solid rgba(197, 168, 128, 0.07);
-      padding-top: 5mm;
-      margin-top: 4mm;
+      text-align: center;
+      border-top: 1px solid var(--rule);
+      padding-top: 12px;
     }
     .cover-site-link {
       font-family: 'Oswald', sans-serif;
-      font-size: 15.5px;
-      letter-spacing: 3px;
-      color: var(--accent-gold);
+      font-size: 15px;
+      letter-spacing: 2.5px;
+      color: var(--gold);
       text-decoration: none;
     }
 
-    .footer-stamp-line { position: absolute; bottom: 6mm; left: 22mm; right: 8mm; font-family: 'Oswald', sans-serif; font-size: 11px; color: #7a6b5c; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(197, 168, 128, 0.04); padding-top: 6px; }
-
-    @media print {
-      @page {
-        size: A5 landscape;
-        margin: 0;
-      }
-      body { background-color: var(--bg-dark-color) !important; color: var(--text-main) !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-      .top-menu-selector-hub { display: none !important; }
-      .canvas-container { padding: 0 !important; margin: 0 !important; max-width: none !important; }
-      .a5-landscape-sheet { width: 210mm !important; height: 148mm !important; page-break-after: always !important; break-after: page !important; box-shadow: none !important; border: none !important; margin: 0 !important; padding: 14mm 8mm 14mm 0mm !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-      .a5-landscape-sheet:last-child { page-break-after: auto !important; break-after: auto !important; }
-      .menu-cover-sheet { padding: 0 !important; background: #1e1714 !important; }
-      .menu-cover-sheet .cover-inner-frame { margin: 7mm !important; padding: 7mm 14mm !important; border: 1px solid rgba(197, 168, 128, 0.22) !important; }
-      .menu-cover-sheet .cover-logo { height: 112px !important; max-width: 320px !important; margin-bottom: 7mm !important; filter: none !important; }
-      .menu-cover-sheet .cover-book-title { font-size: 42px !important; }
-      .menu-cover-sheet .cover-book-subtitle { margin-top: 9.5mm !important; font-size: 12px !important; }
-      .menu-cover-sheet .cover-footer { border-top: 1px solid rgba(197, 168, 128, 0.09) !important; padding-top: 5mm !important; margin-top: 4mm !important; }
-      .menu-cover-sheet .cover-site-link { font-size: 15.5px !important; color: var(--accent-gold) !important; text-decoration: none !important; }
+    /* Content sheets */
+    .sheet-body {
+      display: flex;
+      flex-direction: column;
+      gap: 42px;
+      flex: 1;
     }
-    .btn-action { background-color: var(--accent-gold); color: var(--bg-dark-color); border: none; padding: 10px 28px; font-family: 'Oswald', sans-serif; font-size: 13px; font-weight: 600; text-transform: uppercase; cursor: pointer; }
-    .btn-nav-menu { background: #d4a84b; color: #1c1412; text-decoration: none; display: inline-flex; align-items: center; }
-    .btn-nav-menu:hover { background: transparent; color: #d2a54b; box-shadow: 0 0 20px hsla(39, 48%, 57%, .35); }
+
+    .category-block-print { display: flex; flex-direction: column; gap: 14px; }
+    .category-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid rgba(164, 120, 58, 0.28);
+      padding-bottom: 6px;
+    }
+    .category-heading {
+      font-family: 'Oswald', sans-serif;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .category-cont {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-left: 8px;
+    }
+
+    /* Ambient, uncaptioned section strip placed at the end of the category */
+    .category-visual-strip {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      padding: 10px 0 2px;
+    }
+    .blended-photo-slot {
+      position: relative;
+      width: 34mm;
+      aspect-ratio: 3 / 4;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--paper-tint);
+      flex-shrink: 0;
+    }
+    .blended-photo-slot.has-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 35%;
+      mix-blend-mode: multiply;
+      -webkit-mask-image: radial-gradient(ellipse 88% 88% at 50% 50%, #000 64%, transparent 100%);
+      mask-image: radial-gradient(ellipse 88% 88% at 50% 50%, #000 64%, transparent 100%);
+    }
+    .blended-photo-slot.has-photo::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, transparent 58%, var(--paper) 100%);
+      pointer-events: none;
+    }
+
+    /* Clean single-column item list: Name + description on left, quiet price on right */
+    .items-list-clean {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .menu-item-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 64px;
+      column-gap: 18px;
+      align-items: baseline;
+    }
+    .menu-item-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .menu-item-name {
+      font-family: 'Oswald', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+    .star-marker { color: var(--gold); font-size: 11px; margin-left: 5px; }
+    .menu-item-desc {
+      font-size: 12px;
+      line-height: 1.48;
+      color: var(--ink-soft);
+    }
+    .menu-item-price {
+      text-align: right;
+      font-family: 'Oswald', sans-serif;
+      font-size: 14px;
+      font-weight: 400;
+      letter-spacing: 0.4px;
+      font-variant-numeric: tabular-nums;
+      color: rgba(92, 81, 73, 0.56);
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    /* Dynamic Table-side / Water ledger band (hidden category title, shared across both books) */
+    .water-ledger-band {
+      margin-top: auto;
+      background: var(--paper-tint);
+      border-left: 2px solid rgba(164, 120, 58, 0.55);
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: 62px minmax(0, 1fr);
+      column-gap: 14px;
+      align-items: start;
+    }
+    .water-ledger-tag {
+      font-family: 'Oswald', sans-serif;
+      font-size: 11px;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: rgba(92, 81, 73, 0.75);
+      line-height: 1.4;
+    }
+    .water-ledger-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .water-ledger-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 64px;
+      column-gap: 18px;
+      align-items: baseline;
+    }
+    .water-ledger-label {
+      font-family: 'Oswald', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+    .water-ledger-sub {
+      display: block;
+      margin-top: 3px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: 0;
+      text-transform: none;
+      line-height: 1.48;
+      color: var(--ink-soft);
+    }
+
+    /* Final "Our Concept" sheet per book */
+    .concept-sheet-frame {
+      flex: 1;
+      border: 1px solid var(--rule);
+      padding: 18mm 16mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--paper);
+    }
+    .concept-main-title {
+      font-family: 'Oswald', sans-serif;
+      font-size: 34px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--ink);
+      border-bottom: 1.5px solid var(--gold);
+      padding-bottom: 10px;
+      margin-bottom: 26px;
+    }
+    .concept-body p {
+      font-size: 14.5px;
+      line-height: 1.85;
+      color: var(--ink-soft);
+      margin-bottom: 18px;
+    }
+    .concept-body strong { color: var(--ink); font-weight: 600; }
+
+    /* Minimal hairline footer matching archive layout */
+    .sheet-footer {
+      margin-top: 16px;
+      padding-top: 8px;
+      border-top: 1px solid var(--rule-light);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--ink-soft);
+    }
+    .sheet-page-num {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      color: rgba(92, 81, 73, 0.75);
+      letter-spacing: 0.3px;
+    }
+
+    .btn-action {
+      background-color: var(--gold);
+      color: var(--ink);
+      border: none;
+      padding: 10px 20px;
+      font-family: 'Oswald', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+    .btn-nav-menu {
+      background: var(--paper);
+      color: var(--ink);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
     .staff-only-action { display: none; }
     .staff-only-action.is-authenticated { display: inline-flex; align-items: center; }
+
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      body { background: var(--paper) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .top-menu-selector-hub { display: none !important; }
+      .canvas-container { margin: 0; max-width: none; gap: 0; }
+      .a4-portrait-sheet {
+        width: 210mm !important;
+        min-height: 297mm !important;
+        box-shadow: none !important;
+        page-break-after: always !important;
+        break-after: page !important;
+      }
+      .a4-portrait-sheet:last-child { page-break-after: auto !important; break-after: auto !important; }
+    }
   </style>
 </head>
 <body>
-
   <header class="top-menu-selector-hub">
-    <div class="brand-logo-txt">LIVE MENU MASTER</div>
+    <div class="brand-logo-txt">CGS CAFE — PRINT MENU</div>
     <div class="nav-toggle-cluster">
       <button id="tab-bev" class="toggle-view-btn active" onclick="switchCanvasTab('beverages')">Beverages</button>
-      <button id="tab-eat" class="toggle-view-btn" onclick="switchCanvasTab('eatables')">Kitchen & Bakes</button>
+      <button id="tab-eat" class="toggle-view-btn" onclick="switchCanvasTab('eatables')">Bites</button>
     </div>
-    <div style="display: flex; gap: 12px; align-items: center;">
-      <button id="btn-review-print" class="btn-action staff-only-action" onclick="window.print()">Review &amp; Print Menu</button>
-      <a id="btn-manage-menu" href="/menu/edit/" class="btn-action btn-nav-menu staff-only-action" target="_blank">
-        ⚙ Manage Menu 
-      </a>
+    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+      <button id="btn-review-print" class="btn-action staff-only-action" onclick="window.print()">Review &amp; Print A4</button>
+      <a id="btn-manage-menu" href="/menu/edit/" class="btn-action btn-nav-menu staff-only-action" target="_blank">Manage Menu</a>
     </div>
   </header>
 
   <main class="canvas-container">
     <div id="print-canvas-render-target">Establishing data canvas synchronization pipeline...</div>
   </main>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/js/environment.js"></script>
   <script src="/js/cgs-loader.js"></script>
-  <script src="/admin/nav.js" defer></script> <!-- Common nav: only renders for a signed-in staff member -->
+  <script src="/admin/nav.js" defer></script>
   <script>
     let ACTIVE_CANVAS = 'beverages';
     let MASTER_DATABASE = { categories: [] };
@@ -216,16 +448,76 @@
     const isCategoryPosOnly = cat => Boolean(cat?.isPosOnly ?? cat?.posOnly ?? cat?.is_pos_only);
     const isItemPosOnly = item => Boolean(item?.isPosOnly ?? item?.posOnly ?? item?.is_pos_only);
 
-    function filterCategoriesLikeBrowseMenu(categories, originType = null) {
+    function escHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function isTableSideCategory(category) {
+      const catName = String(category?.subCategoryName || '').trim().toLowerCase().replace(/[\s_-]+/g, '-');
+      const catTag = String(category?.tag || '').trim().toLowerCase().replace(/[\s_-]+/g, '-');
+      const tableSideKeys = new Set([
+        'table-side',
+        'tableside',
+        'water',
+        'hydration',
+        'consumable-and-hygiene',
+        'consumable-hygiene'
+      ]);
+      return tableSideKeys.has(catName) || tableSideKeys.has(catTag);
+    }
+
+    function isTableSideItem(category, item) {
+      if (isTableSideCategory(category)) return true;
+      const itemTag = String(item?.tag || '').trim().toLowerCase().replace(/[\s_-]+/g, '-');
+      const itemName = String(item?.name || '').trim().toLowerCase();
+      if (itemTag === 'water' || itemTag === 'table-side' || itemTag === 'tableside') return true;
+      return itemName.includes('drinking water') || itemName.includes('mineral water');
+    }
+
+    function extractTableSideItems(categories, _originType) {
+      const found = [];
+      const seenIds = new Set();
+
+      (categories || []).forEach(cat => {
+        if (isCategoryHidden(cat) || isCategoryPosOnly(cat)) return;
+        const catIsTableSide = isTableSideCategory(cat);
+
+        (cat.items || []).forEach(item => {
+          if (isItemHidden(item) || isItemPosOnly(item)) return;
+          if (!catIsTableSide && !isTableSideItem(cat, item)) return;
+
+          const dedupeKey = String(item.id ?? `${item.name}:${item.qty}`).trim().toLowerCase();
+          if (seenIds.has(dedupeKey)) return;
+          seenIds.add(dedupeKey);
+
+          found.push({
+            ...item,
+            categoryName: cat.subCategoryName
+          });
+        });
+      });
+
+      return found;
+    }
+
+    function filterCategoriesForBook(categories, originType) {
       return (categories || [])
         .filter(cat => {
-          if (originType && cat.originType !== originType) return false;
+          if (cat.originType !== originType) return false;
           if (isCategoryHidden(cat) || isCategoryPosOnly(cat)) return false;
-          return (cat.items || []).some(item => !isItemHidden(item) && !isItemPosOnly(item));
+          return (cat.items || []).some(item =>
+            !isItemHidden(item) && !isItemPosOnly(item) && !isTableSideItem(cat, item)
+          );
         })
         .map(cat => ({
           ...cat,
-          items: (cat.items || []).filter(item => !isItemHidden(item) && !isItemPosOnly(item))
+          items: (cat.items || []).filter(item =>
+            !isItemHidden(item) && !isItemPosOnly(item) && !isTableSideItem(cat, item)
+          )
         }));
     }
 
@@ -246,7 +538,7 @@
           setStaffControlsVisibility(Boolean(nextSession?.user));
         });
       } catch (err) {
-        console.warn('Auth session check skipped for generic view:', err);
+        console.warn('Auth session check skipped:', err);
         setStaffControlsVisibility(false);
       }
     }
@@ -273,15 +565,9 @@
           if (row.setting_key === 'show_quantities') DISPLAY_SETTINGS.showQuantities = parseSettingBoolean(row.value, DISPLAY_SETTINGS.showQuantities);
         });
       } catch (err) {
-        console.warn('Display settings fetch failed, using defaults:', err);
+        console.warn('Display settings fetch failed:', err);
       }
     }
-
-    const CONNECTION_REGISTRY = {
-      development: supabaseClient,
-      qa: supabaseClient,
-      production: supabaseClient
-    };
 
     window.addEventListener("load", async () => {
       window.CgsLoader?.show("Syncing print menu...");
@@ -289,47 +575,14 @@
         setStaffControlsVisibility(false);
         await syncAuthStateForMenuControls();
         await loadDisplaySettingsMaster();
-        MASTER_DATABASE = await loadMenuData();
-        console.log("MASTER_DATABASE:", MASTER_DATABASE);
+        MASTER_DATABASE = await loadMenuFromSupabase(supabaseClient);
         generateProductionMenuLayout();
       } catch (err) {
-        document.getElementById("print-canvas-render-target").innerText = "Menu Dynamic Synchronization Failed: " + err.message;
+        document.getElementById("print-canvas-render-target").innerText = "Menu Synchronization Failed: " + err.message;
       } finally {
         window.CgsLoader?.hide();
       }
     });
-
-    async function loadMenuData() {
-      const source = await getConfiguredDataSource();
-      console.log("Data Source:", source);
-      switch (source.type) {
-        case "supabase":
-          return await loadMenuFromSupabase(createDataConnection(source));
-        case "github":
-          return await loadMenuFromGitHub(source.repository, source.branch);
-        case "local":
-          return await loadMenuFromLocalFile();
-        default:
-          throw new Error("Unsupported data source.");
-      }
-    }
-
-    function createDataConnection(profile) {
-      const connection = CONNECTION_REGISTRY[profile.environment];
-      if (!connection) throw new Error(`No data connection registered for '${profile.environment}'.`);
-      return connection;
-    }
-
-    async function getConfiguredDataSource() {
-      const hostname = window.location.hostname;
-      if (hostname === "localhost" || hostname === "127.0.0.1" || hostname.includes("dev.cgscafe.in")) {
-        return { type: "supabase", environment: "development" };
-      }
-      if (hostname.includes("qa")) {
-        return { type: "supabase", environment: "qa" };
-      }
-      return { type: "supabase", environment: "production" };
-    }
 
     const roundUpPrintPrice = val => Math.ceil(val / 5) * 5;
 
@@ -337,7 +590,6 @@
       const totalCost = Number(item.total_cost ?? 0);
       const marginNum = Number(globalMarginPct);
       const hasGlobal = Number.isFinite(marginNum) && marginNum > 0 && marginNum < 100;
-
       const basePrice = (totalCost > 0 && hasGlobal)
         ? roundUpPrintPrice(totalCost / (1 - marginNum / 100))
         : Number(item.base_price ?? 0);
@@ -367,31 +619,10 @@
         qty: it.qty ? String(it.qty).trim() : '',
         price: resolved !== '' ? String(resolved) : '',
         featured: Boolean(it.featured ?? it.is_featured),
+        showSummary: it.show_summary !== false && it.showSummary !== false,
         hidden: isItemHidden(it),
         isPosOnly: isItemPosOnly(it)
       };
-    }
-
-    function normalizeCategoryList(rawCats, itemsByCat, globalMargin) {
-      return (rawCats || []).map(c => {
-        const catId = String(c.id ?? '').trim().toLowerCase();
-        const mappedItems = Array.isArray(c.items)
-          ? c.items.map(it => normalizeMenuItem(it, globalMargin))
-          : (itemsByCat?.get(catId) || []);
-
-        return {
-          ...c,
-          id: c.id,
-          superCategory: c.superCategory || c.super_category || 'MENU',
-          subCategoryName: c.subCategoryName || c.sub_category_name || 'Section',
-          subCategoryDesc: c.subCategoryDesc || c.sub_category_desc || '',
-          originType: c.originType || c.origin_type || 'beverages',
-          tag: c.tag || '',
-          hidden: isCategoryHidden(c),
-          isPosOnly: isCategoryPosOnly(c),
-          items: mappedItems
-        };
-      });
     }
 
     async function loadMenuFromSupabase(client) {
@@ -416,40 +647,26 @@
         itemsByCat.get(catKey).push(normalizeMenuItem(it, globalMargin));
       });
 
-      const directResult = { categories: normalizeCategoryList(cats, itemsByCat, globalMargin) };
+      const categories = (cats || []).map(c => {
+        const catId = String(c.id ?? '').trim().toLowerCase();
+        return {
+          ...c,
+          id: c.id,
+          superCategory: c.super_category || 'MENU',
+          subCategoryName: c.sub_category_name || 'Section',
+          subCategoryDesc: c.sub_category_desc || '',
+          originType: c.origin_type || 'beverages',
+          tag: c.tag || '',
+          showSuperHeader: Boolean(c.show_super_header),
+          imageUrl1: String(c.image_url_1 ?? c.imageUrl1 ?? '').trim(),
+          imageUrl2: String(c.image_url_2 ?? c.imageUrl2 ?? '').trim(),
+          hidden: isCategoryHidden(c),
+          isPosOnly: isCategoryPosOnly(c),
+          items: itemsByCat.get(catId) || []
+        };
+      });
 
-      if (typeof window.fetchMasterMenuFromDatabase === 'function') {
-        try {
-          const sharedData = await window.fetchMasterMenuFromDatabase();
-          if (sharedData && Array.isArray(sharedData.categories)) {
-            const directPriceMap = new Map();
-            directResult.categories.forEach(c => {
-              (c.items || []).forEach(it => {
-                if (it.id !== undefined && it.id !== null) {
-                  directPriceMap.set(String(it.id).trim().toLowerCase(), it.price);
-                }
-              });
-            });
-
-            const mergedCategories = normalizeCategoryList(sharedData.categories, null, globalMargin).map(c => ({
-              ...c,
-              items: (c.items || []).map(it => {
-                const fallbackPrice = directPriceMap.get(String(it.id ?? '').trim().toLowerCase()) || '';
-                return {
-                  ...it,
-                  price: it.price || fallbackPrice
-                };
-              })
-            }));
-
-            return { categories: mergedCategories };
-          }
-        } catch (sharedErr) {
-          console.warn('Shared loader failed, using direct Supabase menu data:', sharedErr);
-        }
-      }
-
-      return directResult;
+      return { categories };
     }
 
     function switchCanvasTab(canvasKey) {
@@ -459,184 +676,247 @@
       generateProductionMenuLayout();
     }
 
-    function formatItemMetricsLine(item) {
-      const hasQty = DISPLAY_SETTINGS.showQuantities && item.qty && String(item.qty).trim() !== "";
-      const rawPrice = item.price !== undefined && item.price !== null ? String(item.price).trim() : "";
-      const hasPrice = DISPLAY_SETTINGS.showPrices && rawPrice !== "" && rawPrice !== "0";
-      const qtyPart = hasQty ? String(item.qty).trim() : "";
-      const pricePart = hasPrice ? rawPrice : "";
-      return (qtyPart && pricePart) ? `${qtyPart} · ${pricePart}` : `${qtyPart}${pricePart}`;
+    function formatItemPriceAndQty(item) {
+      const hasQty = DISPLAY_SETTINGS.showQuantities && item.qty;
+      const rawPrice = item.price ? String(item.price).trim().replace(/^₹\s*/, "") : "";
+      const hasPrice = DISPLAY_SETTINGS.showPrices && rawPrice && rawPrice !== "0";
+      return {
+        qtyText: hasQty ? String(item.qty).trim() : "",
+        priceText: hasPrice ? rawPrice : ""
+      };
     }
 
-    function buildBookCoverPage(canvasKey) {
-      const isBeverages = canvasKey === 'beverages';
-      const bookTitle = isBeverages ? 'BEVERAGES' : 'KITCHEN & BAKES';
-      const bookSubtitle = isBeverages
-        ? 'Iced Classics, Whipped Frappes, Thick Shakes &amp; Evening Sips'
-        : 'Warm Melts, Skillet Comforts, Oven Bakes &amp; Slow Plates';
+    function getCategoryPhotos(category) {
+      const urls = [category.imageUrl1, category.imageUrl2].filter(Boolean).slice(0, 2);
+      return urls.map((url, idx) => ({ url, label: `Section visual ${idx + 1}` }));
+    }
 
-      const page = document.createElement("div");
-      page.className = "a5-landscape-sheet menu-cover-sheet";
-      page.innerHTML = `
+    function estimateBlockUnits(items, isContinuation, showStrip) {
+      const itemUnits = items.reduce((acc, it) => {
+        const hasDesc = it.showSummary && it.description;
+        return acc + (hasDesc ? 2.85 : 2.15);
+      }, 0);
+      const headerUnits = isContinuation ? 2.8 : 4.4;
+      const stripUnits = showStrip ? 10.2 : 0;
+      return headerUnits + stripUnits + itemUnits;
+    }
+
+    function paginateBookCategories(categories) {
+      const MAX_UNITS = 46;
+      const pages = [];
+      let page = [];
+      let used = 0;
+
+      categories.forEach(category => {
+        const items = category.items || [];
+        if (!items.length) return;
+
+        const photos = getCategoryPhotos(category);
+        const fullCost = estimateBlockUnits(items, false, photos.length > 0);
+
+        if (page.length > 0 && used + fullCost <= MAX_UNITS) {
+          page.push({ category, items, photos, isContinuation: false, showPhotos: photos.length > 0 });
+          used += fullCost;
+          return;
+        }
+
+        if (page.length > 0) {
+          pages.push(page);
+          page = [];
+          used = 0;
+        }
+
+        const maxFirstItems = Math.max(4, Math.floor((MAX_UNITS - 14.6) / 2.75));
+        if (items.length <= maxFirstItems) {
+          page.push({ category, items, photos, isContinuation: false, showPhotos: photos.length > 0 });
+          used = fullCost;
+        } else {
+          let offset = 0;
+          let part = 0;
+          while (offset < items.length) {
+            const cap = part === 0 ? maxFirstItems : Math.max(6, Math.floor((MAX_UNITS - 2.8) / 2.5));
+            const chunk = items.slice(offset, offset + cap);
+            const isLastChunk = offset + cap >= items.length;
+            const showPhotos = isLastChunk && photos.length > 0;
+            const block = { category, items: chunk, photos, isContinuation: part > 0, showPhotos };
+            const chunkCost = estimateBlockUnits(chunk, part > 0, showPhotos);
+            if (!isLastChunk) {
+              pages.push([block]);
+            } else {
+              page = [block];
+              used = chunkCost;
+            }
+            offset += cap;
+            part++;
+          }
+        }
+      });
+
+      if (page.length > 0) pages.push(page);
+      return pages;
+    }
+
+    function buildCoverSheet(bookKey) {
+      const isBev = bookKey === 'beverages';
+      const el = document.createElement("section");
+      el.className = "a4-portrait-sheet";
+      el.innerHTML = `
         <div class="cover-inner-frame">
           <div class="cover-top-row">
-            <div class="cover-kicker">100% Vegetarian</div>
-            <div class="cover-edition-tag">Dine-In</div>
+            <span>100% Pure Vegetarian</span>
+            <span class="cover-edition-tag">Dine-In</span>
           </div>
           <div class="cover-center">
-            <img
-              src="https://dev.cgscafe.in/images/cgs-logo-transparent.webp"
-              alt="CGS — Coffee, Grill &amp; Shots"
-              class="cover-logo"
-            />
-            <div class="cover-hero-band">
-              <h1 class="cover-book-title">${bookTitle}</h1>
-              <div class="cover-book-subtitle">${bookSubtitle}</div>
-            </div>
+            <img src="https://dev.cgscafe.in/images/logos/cgs-logo-hd.png" alt="CGS Cafe" class="cover-logo" />
+            <h1 class="cover-book-title">${isBev ? 'BEVERAGES' : 'BITES'}</h1>
+            <p class="cover-book-subtitle">
+              ${isBev
+                ? 'CHAI-MASKA · FRAPPES · SHAKES · MOCKTAILS · SHOTS'
+                : 'SANDWICHES · PASTA · SALADS · FRIES &amp; BROWNIES'}
+            </p>
           </div>
           <div class="cover-footer">
-            <a href="https://cgscafe.in" target="_blank" rel="noopener noreferrer" class="cover-site-link">https://cgscafe.in</a>
+            <a href="https://cgscafe.in" target="_blank" rel="noopener noreferrer" class="cover-site-link">cgscafe.in</a>
           </div>
         </div>
       `;
-      return page;
+      return el;
+    }
+
+    function buildConceptSheet(bookKey) {
+      const isBev = bookKey === 'beverages';
+      const el = document.createElement("section");
+      el.className = "a4-portrait-sheet";
+      el.innerHTML = `
+        <div class="concept-sheet-frame">
+          <div>
+            <h2 class="concept-main-title">Our Concept</h2>
+            <div class="concept-body">
+              ${isBev
+                ? `
+                  <p>Welcome to <strong>Coffee, Grill &amp; Shots</strong>—a simple, welcoming space made to <strong>Jumpstart Your Mood</strong>.</p>
+                  <p>From whipped frappes and creamy shakes to quick shots, warm milk teas, and mocktails, every drink is mixed to taste the same way every time you visit. No noise, no fuss—just honest, pure-vegetarian pours.</p>
+                `
+                : `
+                  <p>Welcome to <strong>Coffee, Grill &amp; Shots</strong>—a warm, unhurried kitchen made to <strong>Jumpstart Your Mood</strong>.</p>
+                  <p>From toasted sandwiches and bowls of pasta to salads, fries, and brownies, every bite is made in a 100% pure-vegetarian kitchen to share easily at the table.</p>
+                `}
+            </div>
+          </div>
+        </div>
+      `;
+      return el;
+    }
+
+    function renderSectionVisualStrip(photos) {
+      const validPhotos = (photos || []).filter(p => p?.url).slice(0, 2);
+      if (!validPhotos.length) return "";
+      const cards = validPhotos.map(p => `
+        <div class="blended-photo-slot has-photo" aria-hidden="true">
+          <img src="${escHtml(p.url)}" alt="" loading="lazy" />
+        </div>
+      `).join("");
+      return `<div class="category-visual-strip">${cards}</div>`;
+    }
+
+    function renderWaterLedgerBand(tableSideItems) {
+      if (!tableSideItems?.length) return "";
+
+      const rowsHtml = tableSideItems.map(item => {
+        const { qtyText, priceText } = formatItemPriceAndQty(item);
+        const showExtraQty = qtyText && !String(item.name || '').toLowerCase().includes(qtyText.toLowerCase());
+        const subParts = [];
+        if (showExtraQty) subParts.push(escHtml(qtyText));
+        if (item.showSummary && item.description) subParts.push(escHtml(item.description.trim().replace(/\.$/, "")));
+        const subHtml = subParts.length ? `<span class="water-ledger-sub">${subParts.join(" · ")}</span>` : "";
+
+        return `
+          <div class="water-ledger-row">
+            <div class="water-ledger-label">${escHtml(item.name || "Packaged Drinking Water")}${subHtml}</div>
+            <div class="menu-item-price">${priceText ? escHtml(priceText) : ""}</div>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="water-ledger-band">
+          <span class="water-ledger-tag">Water</span>
+          <div class="water-ledger-rows">${rowsHtml}</div>
+        </div>
+      `;
     }
 
     function generateProductionMenuLayout() {
       const target = document.getElementById("print-canvas-render-target");
       target.innerHTML = "";
 
-      const activeDataSet = filterCategoriesLikeBrowseMenu(MASTER_DATABASE.categories, ACTIVE_CANVAS);
-      if (activeDataSet.length === 0) {
-        target.innerHTML = `<div style="text-align:center; padding: 40px; color: var(--text-muted); font-family: 'Oswald'; letter-spacing: 2px;">NO ITEMS PRESENT IN THIS VIEW SELECTION</div>`;
+      const categories = filterCategoriesForBook(MASTER_DATABASE.categories, ACTIVE_CANVAS);
+      const tableSideItems = extractTableSideItems(MASTER_DATABASE.categories, ACTIVE_CANVAS);
+
+      if (!categories.length && !tableSideItems.length) {
+        target.innerHTML = `<div style="text-align:center; padding:48px; color:#d6c8b6; font-family:'Oswald'; letter-spacing:2px;">NO ITEMS PRESENT IN THIS BOOK</div>`;
         return;
       }
 
-      target.appendChild(buildBookCoverPage(ACTIVE_CANVAS));
-      let pageCount = 1;
-      const conceptHTML = ACTIVE_CANVAS === 'beverages'
-        ? `
-          <p>Welcome to <span class="highlight-white">Coffee, Grill & Shots</span>—a custom-engineered culinary sanctuary explicitly curated to <span class="highlight-white">Jumpstart Your Mood</span>.</p>
-          <p>Every element on our beverage canvas, from the intense micro-froth of our hand-whipped frappes to the vibrant clarity of our cold-pressed flavor drops, has been precision-designed to elevate your day. No distractions, no noise. Just pure vegetarian craftsmanship designed to clear your mind.</p>
-        `
-        : `
-          <p>Welcome to <span class="highlight-white">Coffee, Grill & Shots</span>—a custom culinary sanctuary explicitly curated to <span class="highlight-white">Elevate Your Cravings</span>.</p>
-          <p>Every element on our savory canvas, from the crisp, golden crusts of our slow-pressed melts to the richness of our skillet crafts, has been precision-built to complement your pour. Just pure vegetarian craftsmanship to anchor your conversations.</p>
-        `;
+      target.appendChild(buildCoverSheet(ACTIVE_CANVAS));
 
-      const conceptPage = document.createElement("div");
-      conceptPage.className = "a5-landscape-sheet";
-      conceptPage.innerHTML = `
-        <div class="vertical-sidebar-banner">
-          <div class="sidebar-text-wrap"><span class="sidebar-main-title">THE PHILOSOPHY</span></div>
-        </div>
-        <div class="menu-page-content-pane">
-          <div class="concept-wrapper">
-            <h2 class="concept-title">OUR CONCEPT</h2>
-            <div class="concept-body-text">${conceptHTML}</div>
-          </div>
-        </div>
-        <div class="footer-stamp-line"><span></span><span>${pageCount}</span></div>
-      `;
-      target.appendChild(conceptPage);
-      pageCount++;
+      const pages = paginateBookCategories(categories);
 
-      const MAXIMUM_PAGE_BUG_HEIGHT = 440;
-      let currentAllocatedHeight = 0;
-      let pageFrameElement = null;
-      let contentPaneWindow = null;
-      let previousSuperCategory = "";
+      pages.forEach((blocks, pageIdx) => {
+        const sheet = document.createElement("section");
+        sheet.className = "a4-portrait-sheet";
 
-      activeDataSet.forEach(subCatGroup => {
-        if (isCategoryHidden(subCatGroup) || isCategoryPosOnly(subCatGroup)) return;
+        const blocksHtml = blocks.map(({ category, items, photos, isContinuation, showPhotos }) => {
+          const validPhotos = showPhotos ? (photos || []).filter(p => p?.url).slice(0, 2) : [];
 
-        const visibleItems = (subCatGroup.items || []).filter(i => !isItemHidden(i) && !isItemPosOnly(i));
-        if (visibleItems.length === 0) return;
+          const rowsHtml = items.map(item => {
+            const { qtyText, priceText } = formatItemPriceAndQty(item);
+            const starHtml = item.featured ? `<span class="star-marker">✦</span>` : "";
+            const descParts = [];
+            if (item.showSummary && item.description) descParts.push(escHtml(item.description.trim().replace(/\.$/, "")));
+            if (qtyText) descParts.push(escHtml(qtyText));
+            const descHtml = descParts.length ? `<div class="menu-item-desc">${descParts.join(" · ")}</div>` : "";
 
-        const costHeaderBlock = 54;
-        const columnsHeightTracker = [0, 0, 0];
+            return `
+              <div class="menu-item-row">
+                <div class="menu-item-meta">
+                  <div class="menu-item-name">${escHtml(item.name)}${starHtml}</div>
+                  ${descHtml}
+                </div>
+                <div class="menu-item-price">${priceText ? escHtml(priceText) : ""}</div>
+              </div>
+            `;
+          }).join("");
 
-        visibleItems.forEach((item, index) => {
-          const metricsPreview = formatItemMetricsLine(item);
-          const textLengthScore = (item.description || "").trim().length + metricsPreview.length + 12;
-          const overflowLineMultiplier = Math.max(0, Math.ceil(textLengthScore / 32) - 1);
-          columnsHeightTracker[index % 3] += (26 + (overflowLineMultiplier * 18));
-        });
-
-        const totalCalculatedBlockFootprint = costHeaderBlock + Math.max(...columnsHeightTracker) + 36;
-        const targetCategoryChangeBreak = previousSuperCategory !== "" && previousSuperCategory !== subCatGroup.superCategory;
-
-        if (!pageFrameElement || (currentAllocatedHeight + totalCalculatedBlockFootprint > MAXIMUM_PAGE_BUG_HEIGHT) || targetCategoryChangeBreak) {
-          pageFrameElement = buildPageStructuralShell(pageCount, subCatGroup.superCategory, subCatGroup.tag || "");
-          contentPaneWindow = pageFrameElement.querySelector(".menu-page-content-pane");
-          target.appendChild(pageFrameElement);
-          currentAllocatedHeight = 0;
-          pageCount++;
-        }
-
-        const sectionBandNode = document.createElement("div");
-        sectionBandNode.className = "section-horizontal-band";
-        sectionBandNode.innerHTML = `
-          <div class="section-header-title">
-            <h3>${subCatGroup.subCategoryName}</h3>
-            ${subCatGroup.subCategoryDesc ? `<div class="section-header-desc">${subCatGroup.subCategoryDesc}</div>` : ""}
-          </div>
-        `;
-
-        const masonryGrid = document.createElement("div");
-        masonryGrid.className = "products-masonry-grid";
-
-        visibleItems.forEach(item => {
-          const itemCol = document.createElement("div");
-          itemCol.className = "product-column-row";
-          const recommendMarker = item.featured ? `<span class="star-marker">✦</span>` : "";
-
-          let cleanDescription = (item.description || "").trim();
-          if (cleanDescription.endsWith('.')) cleanDescription = cleanDescription.slice(0, -1);
-
-          const metricsLine = formatItemMetricsLine(item);
-          const descWithSeparator = (cleanDescription && metricsLine) ? `${cleanDescription} · ` : cleanDescription;
-
-          itemCol.innerHTML = `
-            <div class="product-title-row">
-              <span class="product-title-text">${item.name}</span>
-              ${recommendMarker}
-            </div>
-            <div class="product-desc-text">
-              ${descWithSeparator}<span class="embedded-metric-group">${metricsLine}</span>
+          return `
+            <div class="category-block-print">
+              <div class="category-title-row">
+                <h2 class="category-heading">
+                  ${escHtml(category.subCategoryName)}
+                  ${isContinuation ? `<span class="category-cont">(cont.)</span>` : ""}
+                </h2>
+              </div>
+              <div class="items-list-clean">${rowsHtml}</div>
+              ${renderSectionVisualStrip(validPhotos)}
             </div>
           `;
-          masonryGrid.appendChild(itemCol);
-        });
+        }).join("");
 
-        sectionBandNode.appendChild(masonryGrid);
-        contentPaneWindow.appendChild(sectionBandNode);
-        currentAllocatedHeight += totalCalculatedBlockFootprint;
-        previousSuperCategory = subCatGroup.superCategory;
-      });
-    }
+        const isLastPage = pageIdx === pages.length - 1;
+        const ledgerHtml = isLastPage ? renderWaterLedgerBand(tableSideItems) : "";
 
-    function buildPageStructuralShell(pageIndex, mainTitleText, tagSubtitleText) {
-      const frame = document.createElement("div");
-      frame.className = "a5-landscape-sheet";
-      const formattedSubtitle = tagSubtitleText
-        ? `<span class="sidebar-subtitle">(${tagSubtitleText.replace(/^\(|\)$/g, '')})</span>`
-        : "";
-
-      frame.innerHTML = `
-        <div class="vertical-sidebar-banner">
-          <div class="sidebar-text-wrap">
-            <span class="sidebar-main-title">${mainTitleText}</span>
-            ${formattedSubtitle}
+        sheet.innerHTML = `
+          <div class="sheet-body">${blocksHtml}${ledgerHtml}</div>
+          <div class="sheet-footer">
+            <span>✦ Recommended</span>
+            <span class="sheet-page-num">${pageIdx + 1}</span>
           </div>
-        </div>
-        <div class="menu-page-content-pane"></div>
-        <div class="footer-stamp-line">
-          <span style="font-family:'Plus Jakarta Sans'; font-size:9.5px; color:#8c7b68; letter-spacing:0.8px;">✦ Recommended</span>
-          <span>${pageIndex}</span>
-        </div>
-      `;
-      return frame;
+        `;
+        target.appendChild(sheet);
+      });
+
+      target.appendChild(buildConceptSheet(ACTIVE_CANVAS));
     }
   </script>
 </body>
+</html>

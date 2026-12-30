@@ -25,7 +25,6 @@
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { background-color: #241d1a; color: var(--text-main); font-family: 'Plus Jakarta Sans', sans-serif; padding: 40px 20px; transition: padding-top 0.2s; }
-    /* common nav bar (/admin/nav.js) spans the full width above the padded page body */
     #cgs-common-admin-bar { margin: -40px -20px 32px; }
 
     .unsaved-ribbon-toast { position: fixed; top: 0; left: 0; width: 100%; background: #2b1616; border-bottom: 2px solid var(--danger-color); color: #fcdbdb; font-size: 12px; font-weight: 500; text-align: center; padding: 12px 20px; z-index: 999999; display: none; align-items: center; justify-content: center; gap: 15px; }
@@ -77,6 +76,80 @@
     .accordion-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; background-color: rgba(0,0,0,0.15); }
     .category-block.open .accordion-content { max-height: none; }
 
+    /* Print Menu Image Picker (Max 2 per category) */
+    .print-image-picker-bar {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-color);
+      background: rgba(0, 0, 0, 0.22);
+    }
+    .print-image-picker-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .print-image-picker-title {
+      font-family: 'Oswald', sans-serif;
+      font-size: 11px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+    }
+    .print-image-picker-count {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .print-image-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+    }
+    .print-img-option {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 9px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+      background: #1f1917;
+      cursor: pointer;
+      user-select: none;
+    }
+    .print-img-option.is-selected {
+      border-color: var(--accent-gold);
+      background: rgba(220, 191, 146, 0.12);
+    }
+    .print-img-option.is-disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .print-img-option img {
+      width: 36px;
+      height: 36px;
+      object-fit: cover;
+      border-radius: 4px;
+      background: #f8f4ed;
+      flex-shrink: 0;
+    }
+    .print-img-meta { min-width: 0; flex: 1; }
+    .print-img-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .print-img-slot {
+      font-family: 'Oswald', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+    }
+
     .database-table { width: 100%; border-collapse: collapse; text-align: left; table-layout: fixed; }
     .database-table th { background-color: rgba(0,0,0,0.25); padding: 12px 16px; font-family: 'Oswald', sans-serif; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); border-bottom: 1px solid var(--border-color); }
     .database-table td { padding: 10px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); vertical-align: middle; }
@@ -86,11 +159,12 @@
     .db-input-name { font-family: 'Oswald', sans-serif; letter-spacing: 1px; text-transform: uppercase; color: var(--accent-gold); }
 
     .col-drag { width: 42px; text-align: center; }
-    .col-name { width: 26%; }
-    .col-desc { width: 40%; }
-    .col-star { width: 9%; text-align: center; }
-    .col-vis { width: 9%; text-align: center; }
-    .col-ctrl { width: 12%; text-align: right; }
+    .col-name { width: 22%; }
+    .col-desc { width: 32%; }
+    .col-img { width: 20%; }
+    .col-star { width: 7%; text-align: center; }
+    .col-vis { width: 7%; text-align: center; }
+    .col-ctrl { width: 10%; text-align: right; }
 
     .product-row-node.newly-created { background-color: var(--highlight-new-row); }
     .product-row-node.is-dragging { outline: 2px solid var(--dragged-source-color); opacity: 0.4; }
@@ -233,6 +307,7 @@
   <script src="/admin/nav.js" defer></script>
   <script src="/authorization/auth-guard.js"></script>
   <script>
+    const MAX_PRINT_IMAGES = 2;
     let MASTER_CATEGORIES = [];
     let EDITING_CATEGORIES = {};
     let OPEN_ACCORDION_IDX = null;
@@ -244,6 +319,14 @@
     let HAS_UNSAVED = false;
     let APP_SETTINGS = { show_prices: true, show_quantities: true };
     let dialogResolver = null;
+
+    function escAttr(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
     function setSettingsStatus(text, cls) {
       const el = document.getElementById("global-settings-status");
@@ -339,10 +422,18 @@
     }
 
     async function loadStructureFromSupabase() {
-      const [cats, items] = await Promise.all([
-        fetchAllRows("categories", "id, super_category, sub_category_name, sub_category_desc, origin_type, tag, is_hidden, is_pos_only, sort_order", "sort_order"),
-        fetchAllRows("items", "id, category_id, name, description, is_featured, is_hidden, sort_order", "sort_order")
-      ]);
+      let cats, items;
+      try {
+        [cats, items] = await Promise.all([
+          fetchAllRows("categories", "id, super_category, sub_category_name, sub_category_desc, origin_type, tag, is_hidden, is_pos_only, image_url_1, image_url_2, sort_order", "sort_order"),
+          fetchAllRows("items", "id, category_id, name, description, image_url, is_featured, is_hidden, sort_order", "sort_order")
+        ]);
+      } catch (_) {
+        [cats, items] = await Promise.all([
+          fetchAllRows("categories", "id, super_category, sub_category_name, sub_category_desc, origin_type, tag, is_hidden, is_pos_only, sort_order", "sort_order"),
+          fetchAllRows("items", "id, category_id, name, description, is_featured, is_hidden, sort_order", "sort_order")
+        ]);
+      }
 
       const itemsByCat = new Map();
       for (const it of (items || [])) {
@@ -352,6 +443,7 @@
           id: it.id,
           name: it.name || "",
           description: it.description || "",
+          imageUrl: String(it.image_url ?? "").trim(),
           featured: Boolean(it.is_featured),
           hidden: Boolean(it.is_hidden),
           sortOrder: Number(it.sort_order || 0)
@@ -366,10 +458,44 @@
         subCategoryDesc: c.sub_category_desc || "",
         originType: c.origin_type || "beverages",
         tag: c.tag || "",
+        imageUrl1: String(c.image_url_1 ?? "").trim(),
+        imageUrl2: String(c.image_url_2 ?? "").trim(),
         hidden: Boolean(c.is_hidden),
         isPosOnly: Boolean(c.is_pos_only),
         items: itemsByCat.get(String(c.id ?? "").trim().toLowerCase()) || []
       }));
+    }
+
+    function getCategorySelectedPrintImages(cat) {
+      return [cat.imageUrl1, cat.imageUrl2]
+        .map((u) => String(u ?? "").trim())
+        .filter(Boolean)
+        .slice(0, MAX_PRINT_IMAGES);
+    }
+
+    function toggleCategoryPrintImage(catIdx, url, checked) {
+      const cat = MASTER_CATEGORIES[catIdx];
+      if (!cat) return;
+      const clean = String(url ?? "").trim();
+      const current = getCategorySelectedPrintImages(cat);
+
+      if (checked) {
+        if (current.length >= MAX_PRINT_IMAGES) {
+          showCgsDialog("Selection Limit", "Only 2 images can be selected for a category on the print menu.");
+          renderPanel();
+          return;
+        }
+        if (!current.includes(clean)) current.push(clean);
+      } else {
+        const next = current.filter((u) => u !== clean);
+        current.length = 0;
+        current.push(...next);
+      }
+
+      cat.imageUrl1 = current[0] || "";
+      cat.imageUrl2 = current[1] || "";
+      setPendingChanges(true);
+      renderPanel();
     }
 
     async function initPage() {
@@ -447,6 +573,8 @@
         subCategoryDesc: document.getElementById("new-cat-desc").value.trim(),
         tag: document.getElementById("new-cat-tag").value.trim(),
         originType: document.getElementById("new-cat-origin").value,
+        imageUrl1: "",
+        imageUrl2: "",
         hidden: false,
         isPosOnly: posOnly,
         items: []
@@ -458,7 +586,7 @@
     }
 
     function toggleAccordionView(idx, event) {
-      if (["INPUT", "SELECT", "BUTTON"].includes(event.target.tagName)) return;
+      if (["INPUT", "SELECT", "BUTTON", "LABEL"].includes(event.target.tagName)) return;
       OPEN_ACCORDION_IDX = OPEN_ACCORDION_IDX === idx ? null : idx;
       renderPanel();
     }
@@ -510,7 +638,18 @@
     }
 
     function modifyCell(catIdx, itemIdx, prop, val) {
-      MASTER_CATEGORIES[catIdx].items[itemIdx][prop] = val;
+      const cat = MASTER_CATEGORIES[catIdx];
+      const item = cat.items[itemIdx];
+      const prevUrl = String(item.imageUrl ?? "").trim();
+      item[prop] = val;
+
+      if (prop === "imageUrl") {
+        const nextUrl = String(val ?? "").trim();
+        if (prevUrl && prevUrl !== nextUrl) {
+          if (cat.imageUrl1 === prevUrl) cat.imageUrl1 = nextUrl;
+          if (cat.imageUrl2 === prevUrl) cat.imageUrl2 = nextUrl;
+        }
+      }
       setPendingChanges(true);
     }
 
@@ -529,6 +668,7 @@
         id: "item_" + Math.random().toString(36).slice(2, 10),
         name: "",
         description: "",
+        imageUrl: "",
         featured: false,
         hidden: false,
         isPendingNew: true
@@ -557,9 +697,15 @@
     async function deleteRow(catIdx, itemIdx) {
       const ok = await showCgsDialog("Delete Item", "Remove this item from the print menu layout?", false);
       if (!ok) return;
-      const it = MASTER_CATEGORIES[catIdx].items[itemIdx];
+      const cat = MASTER_CATEGORIES[catIdx];
+      const it = cat.items[itemIdx];
       if (it.id && !String(it.id).startsWith("item_")) DELETED_ITEM_IDS.push(it.id);
-      MASTER_CATEGORIES[catIdx].items.splice(itemIdx, 1);
+      const removedUrl = String(it.imageUrl ?? "").trim();
+      if (removedUrl) {
+        if (cat.imageUrl1 === removedUrl) cat.imageUrl1 = "";
+        if (cat.imageUrl2 === removedUrl) cat.imageUrl2 = "";
+      }
+      cat.items.splice(itemIdx, 1);
       setPendingChanges(true);
       renderPanel();
     }
@@ -637,6 +783,49 @@
       renderPanel();
     }
 
+    function buildPrintImagePickerHtml(block, blockIndex) {
+      const selected = getCategorySelectedPrintImages(block);
+      const photoItems = (block.items || []).filter((it) => String(it.imageUrl ?? "").trim());
+      const atCap = selected.length >= MAX_PRINT_IMAGES;
+
+      const optionsHtml = photoItems.length
+        ? photoItems.map((it) => {
+            const url = String(it.imageUrl).trim();
+            const slotIdx = selected.indexOf(url);
+            const isChecked = slotIdx !== -1;
+            const isDisabled = !isChecked && atCap;
+            const slotText = isChecked ? `Print Slot ${slotIdx + 1}` : (isDisabled ? "Max 2 selected" : "Available");
+
+            return `
+              <label class="print-img-option ${isChecked ? "is-selected" : ""} ${isDisabled ? "is-disabled" : ""}">
+                <input
+                  type="checkbox"
+                  ${isChecked ? "checked" : ""}
+                  ${isDisabled ? "disabled" : ""}
+                  onchange="toggleCategoryPrintImage(${blockIndex}, decodeURIComponent(this.dataset.url), this.checked)"
+                  data-url="${encodeURIComponent(url)}"
+                />
+                <img src="${escAttr(url)}" alt="${escAttr(it.name)}" />
+                <div class="print-img-meta">
+                  <div class="print-img-name">${escAttr(it.name || "Item")}</div>
+                  <div class="print-img-slot">${slotText}</div>
+                </div>
+              </label>
+            `;
+          }).join("")
+        : `<div class="print-image-picker-count">Add an Image URL on any item below to nominate up to 2 photos for this section's print menu.</div>`;
+
+      return `
+        <div class="print-image-picker-bar" onclick="event.stopPropagation()">
+          <div class="print-image-picker-head">
+            <span class="print-image-picker-title">Print Menu Images (Max 2 per Section)</span>
+            <span class="print-image-picker-count">${selected.length} / ${MAX_PRINT_IMAGES} selected</span>
+          </div>
+          <div class="print-image-picker-grid">${optionsHtml}</div>
+        </div>
+      `;
+    }
+
     function renderPanel() {
       const target = document.getElementById("accordion-render-target");
       target.innerHTML = "";
@@ -675,10 +864,10 @@
           ? `
             <div style="display:flex; flex-direction:column; width:100%;" onclick="event.stopPropagation()">
               <div class="category-edit-grid-row">
-                <input type="text" class="db-input" value="${block.superCategory}" oninput="modifyCategoryMetadata(${blockIndex},'superCategory',this.value)" />
-                <input type="text" class="db-input" value="${block.subCategoryName}" oninput="modifyCategoryMetadata(${blockIndex},'subCategoryName',this.value)" />
-                <input type="text" class="db-input" value="${block.subCategoryDesc || ""}" oninput="modifyCategoryMetadata(${blockIndex},'subCategoryDesc',this.value)" />
-                <input type="text" class="db-input" value="${block.tag || ""}" oninput="modifyCategoryMetadata(${blockIndex},'tag',this.value)" />
+                <input type="text" class="db-input" value="${escAttr(block.superCategory)}" oninput="modifyCategoryMetadata(${blockIndex},'superCategory',this.value)" />
+                <input type="text" class="db-input" value="${escAttr(block.subCategoryName)}" oninput="modifyCategoryMetadata(${blockIndex},'subCategoryName',this.value)" />
+                <input type="text" class="db-input" value="${escAttr(block.subCategoryDesc || "")}" oninput="modifyCategoryMetadata(${blockIndex},'subCategoryDesc',this.value)" />
+                <input type="text" class="db-input" value="${escAttr(block.tag || "")}" oninput="modifyCategoryMetadata(${blockIndex},'tag',this.value)" />
                 <select class="db-input" style="height:35px;" onchange="modifyCategoryMetadata(${blockIndex},'originType',this.value)">
                   <option value="beverages" ${block.originType === "beverages" ? "selected" : ""}>Beverages</option>
                   <option value="eatables" ${block.originType === "eatables" ? "selected" : ""}>Eatables</option>
@@ -701,10 +890,10 @@
           : `
             <div class="category-title-display">
               <span class="drag-handle-pill" style="margin-right:10px;">☰</span>
-              <span style="color:var(--text-muted); font-size:11px; margin-right:8px;">[${(block.originType || "").toUpperCase()}]</span>
-              <strong>${block.superCategory.toUpperCase()}</strong>
+              <span style="color:var(--text-muted); font-size:11px; margin-right:8px;">[${escAttr((block.originType || "").toUpperCase())}]</span>
+              <strong>${escAttr(block.superCategory.toUpperCase())}</strong>
               <span style="color:var(--accent-gold); margin:0 8px;">➔</span>
-              <span style="font-weight:600;">${block.subCategoryName}</span>
+              <span style="font-weight:600;">${escAttr(block.subCategoryName)}</span>
               ${posOnlyBadge}
             </div>
             <div style="display:flex; gap:14px; align-items:center;" onclick="event.stopPropagation()">
@@ -736,6 +925,7 @@
                   <th class="col-drag"></th>
                   <th class="col-name">Product Name</th>
                   <th class="col-desc">Print Description</th>
+                  <th class="col-img">Image URL</th>
                   <th class="col-star">Featured</th>
                   <th class="col-vis">Visible</th>
                   <th class="col-ctrl">Action</th>
@@ -751,8 +941,9 @@
                   return `
                     <tr class="product-row-node ${item.hidden ? "hidden-mask-dim" : ""} ${isNew ? "newly-created" : ""}" draggable="${!isNew}" data-item-index="${realIdx}" data-parent-cat="${blockIndex}" ondragstart="handleItemDragStart(event)" ondragover="handleItemDragOver(event)" ondragleave="handleItemDragLeave(event)" ondrop="handleItemDrop(event)">
                       <td class="col-drag"><span class="drag-handle-pill">⋮⋮</span></td>
-                      <td><input type="text" class="db-input db-input-name" value="${item.name || ""}" oninput="modifyCell(${blockIndex},${realIdx},'name',this.value)" /></td>
-                      <td><input type="text" class="db-input" value="${item.description || ""}" oninput="modifyCell(${blockIndex},${realIdx},'description',this.value)" /></td>
+                      <td><input type="text" class="db-input db-input-name" value="${escAttr(item.name || "")}" oninput="modifyCell(${blockIndex},${realIdx},'name',this.value)" /></td>
+                      <td><input type="text" class="db-input" value="${escAttr(item.description || "")}" oninput="modifyCell(${blockIndex},${realIdx},'description',this.value)" /></td>
+                      <td><input type="text" class="db-input" value="${escAttr(item.imageUrl || "")}" placeholder="https://..." oninput="modifyCell(${blockIndex},${realIdx},'imageUrl',this.value)" /></td>
                       <td style="text-align:center;">
                         <label class="switch-wrapper">
                           <input type="checkbox" class="switch-input" ${item.featured ? "checked" : ""} onchange="modifyCell(${blockIndex},${realIdx},'featured',this.checked)" />
@@ -776,6 +967,7 @@
         blockEl.innerHTML = `
           <div class="category-header" onclick="toggleAccordionView(${blockIndex}, event)">${headerHtml}</div>
           <div class="accordion-content">
+            ${buildPrintImagePickerHtml(block, blockIndex)}
             ${rowsHtml}
             <div style="text-align:right; padding:12px 16px;">
               <button type="button" class="btn-add-inline" ${addDisabled} onclick="insertNewRow(${blockIndex})">+ Add Product</button>
@@ -824,6 +1016,7 @@
         for (let cIdx = 0; cIdx < MASTER_CATEGORIES.length; cIdx++) {
           const cat = MASTER_CATEGORIES[cIdx];
           cat.sortOrder = cIdx + 1;
+          const selectedImgs = getCategorySelectedPrintImages(cat);
 
           const catPayload = {
             super_category: cat.superCategory,
@@ -831,6 +1024,8 @@
             sub_category_desc: cat.subCategoryDesc || "",
             origin_type: cat.originType || "beverages",
             tag: cat.tag || "",
+            image_url_1: selectedImgs[0] || "",
+            image_url_2: selectedImgs[1] || "",
             is_hidden: Boolean(cat.hidden),
             is_pos_only: Boolean(cat.isPosOnly),
             sort_order: cat.sortOrder,
@@ -853,6 +1048,7 @@
               category_id: cat.id,
               name: it.name,
               description: it.description || "",
+              image_url: String(it.imageUrl ?? "").trim(),
               is_featured: Boolean(it.featured),
               is_hidden: Boolean(it.hidden),
               sort_order: it.sortOrder,
